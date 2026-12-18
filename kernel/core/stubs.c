@@ -362,6 +362,13 @@ static void motor_llm_piece(const char *piece, int len, void *vctx)
     }
 }
 
+int motor_prepare_probe(int *tokens, int capacity)
+{
+    if (ensure_inference_ready() != 0 || !bpe_tokenizer_is_initialized())
+        return -1;
+    return bpe_tokenizer_encode("The", tokens, capacity, false, false);
+}
+
 int motor_llm_query(const char *prompt, char *out, unsigned long out_size)
 {
     if (!prompt || !out || out_size == 0) {
@@ -446,6 +453,7 @@ void process_command(const char *command)
         ui_box_top(title);
         console_printf(" %s│%s %s[Robotics]%s\n", ui_c(UI_DIM), ui_c(UI_RESET),
                        ui_c(UI_CYAN), ui_c(UI_RESET));
+        console_printf(" %s│%s   motor probe       Pause inference during simulated PID\n", ui_c(UI_DIM), ui_c(UI_RESET));
         console_printf(" %s│%s   motor run 3000    Simulate a PID loop and report jitter\n", ui_c(UI_DIM), ui_c(UI_RESET));
         console_printf(" %s│%s   motor llm on|off  Query the model during simulation\n", ui_c(UI_DIM), ui_c(UI_RESET));
         console_printf(" %s│%s   emg               Show signal source and actuator\n", ui_c(UI_DIM), ui_c(UI_RESET));
@@ -530,6 +538,7 @@ void process_command(const char *command)
         console_printf("\n");
         console_printf(" [All Commands]\n\n");
         console_printf(" Robotics bench:\n");
+        console_printf("   motor probe        Pause a model request and count PID ticks\n");
         console_printf("   motor run 3000     Simulated motor and jitter report\n");
         console_printf("   motor llm on|off   Model queries during simulation\n");
         console_printf("   emg                Signal source and actuator status\n");

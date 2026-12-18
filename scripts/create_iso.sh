@@ -1,5 +1,5 @@
 #!/bin/bash
-# EMBODIOS Production ISO Builder
+# embodiOS Robotics Bench ISO Builder
 # Creates a bootable ISO with embedded AI model
 
 set -e
@@ -138,7 +138,7 @@ create_iso_structure() {
     cat > "$ISO_DIR/boot/manifest.json" << EOF
 {
   "version": "1.0.0",
-  "name": "EMBODIOS Production ISO",
+  "name": "embodiOS Robotics Bench ISO",
   "kernel": {
     "path": "/boot/embodios.elf",
     "version": "$KERNEL_VERSION",
@@ -264,7 +264,7 @@ done
 # Main
 main() {
     log "=========================================="
-    log "EMBODIOS Production ISO Builder"
+    log "embodiOS Robotics Bench ISO Builder"
     log "=========================================="
     
     check_deps

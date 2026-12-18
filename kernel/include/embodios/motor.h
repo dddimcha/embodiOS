@@ -26,6 +26,7 @@ extern "C" {
 
 void cmd_motor_dispatch(const char *args);
 unsigned long long motor_control_ticks(void);
+int motor_prepare_probe(int *tokens, int capacity);
 
 /* LLM policy bridge (implemented in core/stubs.c next to the chat
  * engine): runs one short generation and captures the reply text.

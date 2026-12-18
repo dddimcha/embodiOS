@@ -289,7 +289,7 @@ embodiOS $version - Local AI and motor control on bare metal (x86_64)
 =====================================================================
 
 Try motor run 3000 and emgtest synthetic in QEMU. With a model embedded,
-run motor llm on, then motor run 3000 to count PID ticks during inference.
+run motor probe to count PID ticks while model generation is paused.
 
 1. QEMU direct kernel boot (PVH, fastest):
    $qemu_hint -kernel embodios.elf -m 1024M -serial stdio -display none
