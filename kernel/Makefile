@@ -692,7 +692,7 @@ iso: embodios.elf
 	    'serial --unit=0 --speed=115200' \
 	    'terminal_input console serial' \
 	    'terminal_output console serial' \
-	    'menuentry "EMBODIOS - Bare Metal AI OS" {' \
+	    'menuentry "embodiOS - Local AI and motor control" {' \
 	    '    multiboot2 /boot/embodios.elf' \
 	    '    boot' \
 	    '}' > iso/boot/grub/grub.cfg

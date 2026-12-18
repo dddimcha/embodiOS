@@ -64,7 +64,7 @@ static struct {
     float         integ;            /* PID integral */
     float         prev_err;         /* previous error (derivative) */
     uint32_t      hz;               /* loop rate */
-    uint64_t      ticks;            /* control ticks this run */
+    volatile uint64_t ticks;            /* control ticks this run */
 
     /* Trace handoff IRQ -> task context (single pending snapshot) */
     volatile int  trace_pending;
@@ -84,6 +84,12 @@ static struct {
 };
 
 static uint32_t jitter_buf[JITTER_MAX_SAMPLES];
+
+/* Single IRQ writer on the boot CPU. Both supported targets are 64-bit. */
+unsigned long long motor_control_ticks(void)
+{
+    return motor.ticks;
+}
 
 /* ============================================================================
  * Low-level helpers
@@ -245,7 +251,7 @@ static void motor_llm_policy(void)
     while (*q) *p++ = *q++;
     *p = '\0';
 
-    console_printf("MOTOR: LLM policy query (task context, loop keeps running)...\n");
+    console_printf("MOTOR: Querying local model during simulated control...\n");
     if (motor_llm_query(prompt, reply, sizeof(reply)) != 0) {
         console_printf("MOTOR: LLM policy unavailable (no model reply)\n");
         return;
@@ -411,7 +417,7 @@ static void motor_run(uint64_t ms, uint32_t hz)
 
 static void motor_usage(void)
 {
-    console_printf("motor run <ms> [hz]    run closed loop (default 5000 ms @ 1000 Hz)\n");
+    console_printf("motor run <ms> [hz]    simulate PID loop (default 5000 ms @ 1000 Hz)\n");
     console_printf("motor jitter           re-print last jitter report\n");
     console_printf("motor llm on|off       LLM policy adjusts setpoint (default off)\n");
     console_printf("motor plant dc|servo   plant model (default dc)\n");

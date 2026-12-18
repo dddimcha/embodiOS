@@ -174,7 +174,7 @@ set default=0
 set menu_color_normal=white/black
 set menu_color_highlight=black/light-gray
 
-menuentry "EMBODIOS $v - AI OS" {
+menuentry "embodiOS $v - Local AI and motor control" {
     multiboot2 /boot/embodios.elf
     boot
 }

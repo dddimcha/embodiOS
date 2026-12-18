@@ -1,8 +1,8 @@
 {
   "$schema": "https://embodios.dev/schemas/manifest-v1.json",
   "version": "1.0.0",
-  "name": "EMBODIOS Production ISO",
-  "description": "Bare-metal AI operating system with embedded model",
+  "name": "embodiOS Robotics Bench ISO",
+  "description": "Bare-metal kernel for local inference and motor control experiments",
   
   "kernel": {
     "path": "/boot/embodios.elf",
@@ -33,7 +33,7 @@
     "entries": [
       {
         "id": "normal",
-        "title": "EMBODIOS - Bare Metal AI OS",
+        "title": "embodiOS - Local AI and motor control",
         "kernel_args": ""
       },
       {
