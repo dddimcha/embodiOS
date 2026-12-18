@@ -15,6 +15,7 @@
  */
 
 #include <embodios/exo.h>
+#include <embodios/tcpip.h>
 #include <embodios/console.h>
 #include <embodios/streaming_inference.h>
 #include <embodios/gguf_parser.h>
