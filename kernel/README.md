@@ -1,37 +1,18 @@
-# EMBODIOS Native Kernel
+# embodiOS kernel
 
-The EMBODIOS kernel is a bare-metal AI operating system kernel that runs AI models directly on hardware without traditional OS overhead.
+The [control probe](../docs/control-probe.md) runs local GGUF inference and a simulated motor controller inside a single freestanding kernel.
 
-## Architecture
+| Experiment | Entry points |
+|---|---|
+| Pause inference and count callbacks | [Motor commands](core/cmd_motor.c), [periodic timer](core/rt_timer.c) |
+| Replay synthetic muscle activity | [EMG commands](core/cmd_emg.c), [signal processing](core/emg/dsp.c), [classifier](core/emg/classify.c) |
+| Generate tokens locally | [Streaming inference](ai/streaming_inference.c), [BPE tokenizer](ai/bpe_tokenizer.c) |
 
-The kernel is structured into several key components:
-
-### Core Components
-- **Boot System**: Multiboot2-compliant bootloader for x86_64, UEFI support for ARM64
-- **Memory Management**:
-  - Physical Memory Manager (PMM) using buddy allocator
-  - Virtual Memory Manager (VMM) with 4-level paging
-  - Slab allocator for kernel heap management
-- **Task Scheduler**: RTOS-style priority scheduler with deadline support and priority inheritance
-- **CPU Management**: Feature detection, SIMD support for AI workloads
-- **Console I/O**: VGA text mode (x86_64), UART (ARM64)
-
-### Memory Layout
-
-#### x86_64
-- `0x0000000000000000 - 0x00007FFFFFFFFFFF`: User space
-- `0xFFFFFFFF80000000 - 0xFFFFFFFF80100000`: Kernel image (1MB)
-- `0xFFFFFFFF80100000 - 0xFFFFFFFF90000000`: Kernel heap (256MB)
-- `0xFFFFFFFF90000000 - 0xFFFFFFFFA0000000`: VMM heap (256MB)
-
-#### ARM64
-- `0x0000000000000000 - 0x0000FFFFFFFFFFFF`: User space (48-bit)
-- `0xFFFF000000000000 - 0xFFFF000000200000`: Kernel image (2MB)
-- `0xFFFF000000200000 - 0xFFFF000010000000`: Kernel heap
+The model and timer share kernel memory. A successful pause test demonstrates concurrent progress under one workload. Fault isolation and physical response timing remain open questions.
 
 ### Task Scheduler
 
-The kernel implements an RTOS-style priority scheduler designed for mixed-criticality workloads, enabling safety-critical AI inference to preempt lower-priority tasks.
+The kernel implements an RTOS-style priority scheduler for kernel tasks. Timer callbacks execute in interrupt context.
 
 #### Priority Scheduling
 - **Priority Levels**: 0-31 (0 = highest priority, 31 = lowest)
@@ -129,7 +110,7 @@ The scheduler tracks key metrics:
 make
 
 # Build for ARM64
-make ARCH=arm64
+make ARCH=aarch64
 
 # Create bootable ISO (x86_64 only)
 make iso
@@ -138,53 +119,8 @@ make iso
 make clean
 ```
 
-## Features
+## Next steps
 
-### Implemented
-- ✅ Multiboot2 boot protocol (x86_64)
-- ✅ 64-bit long mode initialization
-- ✅ Physical memory management (buddy allocator)
-- ✅ Virtual memory management (4-level paging)
-- ✅ Kernel heap allocator (slab allocator)
-- ✅ Basic console output
-- ✅ CPU feature detection
-- ✅ Kernel panic handler
-- ✅ RTOS-style priority scheduler (0-31 priority levels)
-- ✅ Deadline-aware scheduling with automatic priority boosting
-- ✅ Priority inheritance protocol (prevents priority inversion)
-- ✅ Preemptive multitasking with timer-based preemption
+See the [quickstart](../docs/QUICKSTART.md), [board guide](../docs/RASPBERRY_PI.md) and [engineering roadmap](../docs/ROADMAP.md). Use separate clean build trees when switching architectures or boards.
 
-### In Progress
-- 🔄 Interrupt handling (IDT/GDT for x86_64, GIC for ARM64)
-- 🔄 Model runtime integration
-- 🔄 Command processor
-
-### Planned
-- ⏳ Network stack
-- ⏳ Persistent storage
-- ⏳ Multi-core support
-- ⏳ Power management
-
-## Model Integration
-
-The kernel can embed AI model weights directly in the binary:
-- Model weights are included via assembly in the `.model_weights` section
-- Weights are loaded from `_model_weights_start` to `_model_weights_end`
-- The model runtime provides inference capabilities in pure C
-
-## Development
-
-### Adding New Features
-1. Create header in `include/embodios/`
-2. Implement in appropriate subdirectory
-3. Add to Makefile sources
-4. Update architecture-specific code if needed
-
-### Testing
-Currently, the kernel can be tested using:
-- QEMU for x86_64: `qemu-system-x86_64 -kernel embodios.elf`
-- QEMU for ARM64: `qemu-system-aarch64 -M virt -cpu cortex-a72 -kernel embodios.bin`
-
-## License
-
-See LICENSE file in the repository root.
+[Apache 2.0](../LICENSE)

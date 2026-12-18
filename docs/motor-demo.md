@@ -1,4 +1,6 @@
-# Real-Time Motor Control Demo (WS-RT, v0.5.0 "Tesla")
+# Simulated motor control
+
+Start with [motor probe](control-probe.md) to pause a short local model request without feeding model output to the controller. The older optional numeric setpoint experiment described below is confined to the simulator.
 
 A 1 kHz closed-loop PID control demo running on a calibrated LAPIC timer
 tick, with cyclictest-style jitter accounting and an optional LLM policy
@@ -119,35 +121,9 @@ emulated rdtsc"). What is meaningful here:
 * behavior is identical across runs and plants, and the PIT fallback
   path is exercised automatically when LAPIC init is skipped.
 
-## Qualitative comparison with Linux PREEMPT_RT (cyclictest)
+## Linux baseline
 
-The reference point for this kind of measurement is `cyclictest` from
-the rt-tests suite, as used by the OSADL QA Farm to characterize
-PREEMPT_RT kernels. Qualitatively, the demo behaves the same way a
-cyclictest workload does on a preemptible kernel:
-
-* **Periodic wakeup accounting** — cyclictest measures the delta between
-  the programmed and the actual wakeup of a timerfd/timer thread; the
-  rt_timer jitter ring measures the delta between the programmed and the
-  actual callback period. Same metric, ours is taken in IRQ context
-  rather than at thread wakeup, so it excludes userspace scheduling
-  latency entirely.
-* **Distribution shape** — like PREEMPT_RT under virtualization or load:
-  a tight body (p99 within ~1.5x of the mean) and a long tail of rare
-  outliers. On bare-metal PREEMPT_RT the body sits at microsecond scale;
-  under TCG our body is dominated by the emulator's time-base drift,
-  which is the expected analog of running cyclictest inside a VM with
-  steal time — the OSADL farm reports the same class of degradation for
-  virtualized/unbound setups versus bare metal.
-* **Worst case vs average** — as with PREEMPT_RT, the tail (max) is set
-  by rare system events (here: TCG translation/flush bursts) and is
-  orders above the body; the meaningful quality metric is the p99/body,
-  which stays bounded and repeatable.
-
-No claim is made that the rdtsc-domain absolute numbers above are
-comparable to bare-metal figures; on real hardware with an invariant TSC
-the drift term disappears and the same instrumentation reports true
-microsecond lateness.
+See [Should we use Arch Linux instead?](linux-comparison.md) for measured simulator results and the proposed hardware comparison. The IRQ callback records positive interval lateness. A userspace wake-up benchmark uses a different measurement point.
 
 ## Limitations
 

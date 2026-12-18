@@ -1,17 +1,5 @@
-# EMBODIOS Examples
+# embodiOS experiments
 
-This directory contains example configurations and use cases for EMBODIOS.
+Start with the [simulated motor and EMG quickstart](../docs/QUICKSTART.md). The [motor demo](../docs/motor-demo.md) describes the timer and controller. The standalone sensor example here is reference code.
 
-## Files
-
-- `Modelfile.example` - Example Modelfile showing various configuration options
-- Additional examples will be added here
-
-## Quick Start
-
-To use an example Modelfile:
-
-```bash
-cp Modelfile.example ../Modelfile
-embodi build -f ../Modelfile -t my-ai-os:latest
-```
+The Modelfiles in this directory are historical sketches. The current `./embodi` CLI takes a GGUF path via `./embodi build --model /absolute/path/to/model.gguf`.

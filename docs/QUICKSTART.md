@@ -1,21 +1,21 @@
 # Quickstart
 
-From a clean checkout to chatting with an LLM on bare metal in a few minutes.
+Compare simulated control at idle with a run that deliberately pauses local inference. No physical actuator is needed.
 
 ## Prerequisites
 
-You need an x86_64 cross-compiler, GRUB tools (for the ISO), xorriso, and QEMU.
+Use an x86-64 ELF compiler, GNU Make, Python 3, curl and QEMU. GRUB and xorriso are only needed for ISO builds. GNU timeout is used by the kernel test suite. For ARM64 use a separate checkout with aarch64-elf-gcc or aarch64-linux-gnu-gcc and qemu-system-aarch64.
 
 **macOS:**
 
 ```bash
-brew install x86_64-elf-gcc x86_64-elf-binutils x86_64-elf-grub xorriso qemu
+brew install x86_64-elf-gcc x86_64-elf-binutils qemu coreutils
 ```
 
 **Ubuntu/Debian:**
 
 ```bash
-sudo apt install gcc-x86-64-linux-gnu binutils-x86-64-linux-gnu grub-pc-bin xorriso qemu-system-x86
+sudo apt install build-essential python3 curl qemu-system-x86
 ```
 
 **Arch Linux:**
@@ -35,16 +35,23 @@ cd embodiOS
 ./embodi run           # boot in QEMU (direct kernel, PVH)
 ```
 
-You land in the embodiOS shell. Try:
+At the serial prompt, run each line separately.
 
-```
-embodios> demo                              # guided tour
-embodios> chat What is the capital of France?
-The capital of France is Paris.
-embodios> help                              # all commands
+```text
+emgtest synthetic
+motor llm off
+motor run 3000
+motor probe
+shutdown
 ```
 
-Exit QEMU with `Ctrl-A X`.
+Look for `EMGTEST: PASS`, a baseline jitter report and `PROBE: PASS`. The
+first model load can take several minutes under emulation. From the host
+you can automate the same checks with `python3 scripts/control_probe.py`.
+See [how to read the counters](control-probe.md).
+
+For chat, use `talk` or `chat What is the capital of Italy?`. The older
+[Pi 3 boot recording](demo-v0.9.0.gif) shows the v0.9.0 chat interface.
 
 ## Other ways to boot
 
@@ -77,15 +84,13 @@ Boot the target machine from the USB stick (BIOS boot menu: F12/F2/Del).
 ./embodi build [--debug]               # build the kernel
 ./embodi iso [--model <gguf>]          # create bootable ISO
 ./embodi run [--iso] [--uefi] [--memory 2G]   # run in QEMU
-./embodi test                          # run the kernel test suite (6/6 PASS)
+./embodi test                          # run the kernel test suite
 ./embodi clean                         # clean build artifacts
 ```
 
 ## Notes
 
-- **Speed:** under plain QEMU (TCG, no KVM) inference runs at ~6–7 s/token —
-  that's software CPU emulation. Use `-enable-kvm` on Linux or real hardware
-  for realistic speeds.
+- QEMU timing depends on the host and the emulated clock. Measure physical motion on the target board.
 - **Bigger models:** TinyLlama-1.1B runs from a virtio-blk disk image
   (`./embodi pull tinyllama`, then `loadmodel` in the shell with ≥3 GB RAM).
 - **Troubleshooting:** see the [Wiki](https://github.com/dddimcha/embodiOS/wiki)

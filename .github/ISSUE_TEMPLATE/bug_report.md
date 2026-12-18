@@ -1,38 +1,25 @@
 ---
-name: Bug report
-about: Create a report to help us improve
+name: Bug or timing regression
+about: Reproduce a build, boot, inference or control problem
 title: ''
 labels: ''
 assignees: ''
-
 ---
 
-**Describe the bug**
-A clear and concise description of what the bug is.
+## Expected and observed behavior
 
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Go to '...'
-2. Click on '....'
-3. Scroll down to '....'
-4. See error
+## Setup
 
-**Expected behavior**
-A clear and concise description of what you expected to happen.
+- Commit and build command
+- Host, toolchain, QEMU command or physical board revision
+- Model, quantization and input source if applicable
+- Simulated or physical actuator
 
-**Screenshots**
-If applicable, add screenshots to help explain your problem.
+## Reproduction
 
-**Desktop (please complete the following information):**
- - OS: [e.g. iOS]
- - Browser [e.g. chrome, safari]
- - Version [e.g. 22]
+List shell commands in order. Include the first error and a minimal serial log.
+Remove personal, clinical and proprietary information.
 
-**Smartphone (please complete the following information):**
- - Device: [e.g. iPhone6]
- - OS: [e.g. iOS8.1]
- - Browser [e.g. stock browser, safari]
- - Version [e.g. 22]
+## Timing evidence, if available
 
-**Additional context**
-Add any other context about the problem here.
+Include the target period, clock source, baseline and loaded results, missing events and worst delay.

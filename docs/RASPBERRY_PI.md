@@ -1,10 +1,10 @@
 # embodiOS on Raspberry Pi (v0.9.0 "Galvani")
 
-Boot embodiOS on real Raspberry Pi hardware: one `kernel8.img` on a FAT32
-SD card, and you land in the same preemptive LLM chat shell you know from
-QEMU — on a board you can hold. This guide takes you from `git clone` to a
-blinking cursor on a Pi 3, 4, or 5, and tells you exactly what to report
-back so we can finish the hardware-validation milestone together.
+Use this guide to build board-specific images for control experiments.
+The Pi 3 emulator is the first validation step. Pi 4 and Pi 5 physical
+timing still needs bench validation. Use a fresh checkout for each board.
+The `motor probe` command simulates a motor. On Pi 4 and Pi 5, `m0demo`
+can enable physical actuators. Keep all testing on an isolated bench.
 
 ---
 
@@ -13,12 +13,12 @@ back so we can finish the hardware-validation milestone together.
 The full embodiOS aarch64 kernel runs on the Pi, unmodified except for
 compile-time board selection:
 
-- **Preemptive priority scheduler** with the ARM Generic Timer at 100 Hz.
+- **Preemptive priority scheduler** with the ARM Generic Timer configured for 1 kHz on Pi builds.
 - **LLM chat** — SmolLM-135M (or any supported GGUF) embedded in the image
   when built with `GGUF_MODEL=...`; NEON fused Q4_K/Q8_0 kernels.
 - **`simdtest`** — scalar-vs-NEON bit-exactness proof with FNV-1a-64 hashes
   that must be identical on x86_64, QEMU virt, and your Pi.
-- **RT motor demo** — 100 Hz PID closed loop with jitter accounting and a
+- **RT motor demo** — simulated PID loop with jitter accounting and a
   UART trace.
 - **Two consoles, mirrored**: the PL011 UART serial line (authoritative)
   **and** an HDMI framebuffer console (1024x768x32, 128x48 text cells,
@@ -78,8 +78,7 @@ make -C kernel ARCH=aarch64 BOARD=pi4 GGUF_MODEL=/path/to/smollm-135m-instruct-q
 ```
 
 - With a model, `kernel8.img` is **~106 MB** and `chat` works.
-- Without `GGUF_MODEL` the image is small (a few MB) and everything except
-  `chat` works — the shell tells you no model is embedded.
+- Without `GGUF_MODEL` the image is small (a few MB) and model-dependent commands are unavailable — the shell tells you no model is embedded.
 
 **Output:** `dist/sdcard/pi<N>/kernel8.img` + `dist/sdcard/pi<N>/config.txt`
 (staged by [`scripts/make_sdcard.sh`](../scripts/make_sdcard.sh)).
@@ -181,7 +180,7 @@ configuration needed.
 ## 5. Boot — what you should see
 
 Annotated serial log from the QEMU raspi3b gate (model build); real
-hardware prints the same lines with real firmware values:
+hardware logs may differ:
 
 ```
 MBOX: board=pi3 fw rev=0x000548e1 board model=0x00000000 uart clk=3000000 Hz (mailbox)
@@ -189,7 +188,7 @@ FB: 1024x768 pitch 4096 base 0x3c100000 size 3145728
 EMBODIOS ARM64 booting...
 
 === EMBODIOS ARM64 ===
-Bare-metal AI Operating System
+Bare-metal robotics kernel
 
 Board: pi3 (PERIPH=0x3F000000 UART0=0x3F201000 GIC=0x40001000 LINK=0x00080000)
 DTB:   0x0000000000000100
@@ -201,14 +200,14 @@ INTC [pi3]: ARM-local intc, CNTPNS timer -> core0 IRQ
   ███████╗███╗   ███╗██████╗  ██████╗ ██████╗ ██╗ ██████╗ ███████╗
   ... ASCII logo ...
   EMBODIOS v0.9.0 · codename Galvani
-  One binary. Any machine. No OS.
+  Local AI and motor control on bare metal.
 
 EMBODIOS Native Kernel v0.9.0
 ...
  [OK] GGUF model embedded (100 MB) — loads on first chat
  [OK] EMBODIOS Ready
 Scheduler: Registered with timer for preemptive scheduling
-Interrupts: ENABLED (generic timer PPI 30 @ 100 Hz, preemptive scheduling)
+Interrupts: ENABLED (generic timer PPI 30 @ 1000 Hz, preemptive scheduling)
 embodios>
 ```
 
@@ -278,10 +277,7 @@ software emulation) on a 2-core host, SmolLM-135M Q4_K_M, 8-token reply:
 | QEMU `-M virt` | 19.95–21.29 | v0.8.0 / v0.9.0 gates (run-to-run TCG variance) |
 | QEMU `-M raspi3b` | 2.78 | v0.9.0 pi3 gate |
 
-TCG single-threadedly emulates one vCPU, so raspi3b numbers are a floor,
-not a ceiling: **real Pi 4/5 hardware will be significantly faster** than
-TCG emulation, and real Pi 3 hardware should be comparable-or-better.
-These are pre-hardware numbers awaiting your measurement — see §9.
+These emulation results cannot predict physical board performance. Record physical measurements separately using the protocol in §9.
 
 ## 8. Known issues & limitations
 
