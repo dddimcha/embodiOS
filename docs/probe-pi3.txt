@@ -1,0 +1,22 @@
+> emgtest synthetic
+EMGTEST: synthetic scripted run (1s rest -> 1.5s ramp -> 1s hold -> release)
+EMGTEST: t=1529 ms REST -> CONTRACT (env=47.46 level=0.25)
+EMGTEST: t=3556 ms CONTRACT -> REST (env=33.14 level=0.00)
+EMGTEST: transitions=2 (expect 2)
+EMGTEST: onset latency=529 ms after burst start (includes the 1.5s ramp up to the 25% threshold)
+EMGTEST: release latency=56 ms after release (budget 100 ms)
+EMGTEST: pipeline cost mean=8 us max=2599 us per sample
+EMGTEST: final state class=REST estop=no
+EMGTEST: PASS
+> motor llm off
+MOTOR: LLM policy hook OFF
+> motor run 3000
+MOTOR: run 3000 ms @ 1000 Hz, plant=dc setpoint=50.00 rad/s, pid=(6.00,10.00,0.02)
+MOTOR: tick=1000 sp=50.00 pv=46.35 duty=120.55
+MOTOR: run complete — 1251 control ticks @ 1000 Hz
+JITTER: count=1251 mean=1396.27 us stddev=1968.28 us min=20 us max=11648 us p99=9344 us
+> motor probe
+PROBE: simulated motor, pause after first token (500 guest ms)
+PROBE: emitted=3 active_ticks=1210 paused_ticks=227 resumed_ticks=716
+PROBE: PASS
+JITTER: count=1437 mean=1791.84 us stddev=3104.07 us min=42 us max=51560 us p99=12414 us

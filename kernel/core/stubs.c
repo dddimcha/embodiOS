@@ -362,6 +362,13 @@ static void motor_llm_piece(const char *piece, int len, void *vctx)
     }
 }
 
+int motor_prepare_probe(int *tokens, int capacity)
+{
+    if (ensure_inference_ready() != 0 || !bpe_tokenizer_is_initialized())
+        return -1;
+    return bpe_tokenizer_encode("The", tokens, capacity, false, false);
+}
+
 int motor_llm_query(const char *prompt, char *out, unsigned long out_size)
 {
     if (!prompt || !out || out_size == 0) {
@@ -372,7 +379,15 @@ int motor_llm_query(const char *prompt, char *out, unsigned long out_size)
         return -1;
     }
     motor_llm_capture_t cap = { out, out_size, 0 };
+    /* Exclude model loading. Read the simulated PID counter around this
+     * request only, with no logging in the timer interrupt. */
+    unsigned long long before = motor_control_ticks();
     int generated = chat_ask(prompt, motor_llm_piece, &cap);
+    unsigned long long elapsed_ticks = motor_control_ticks() - before;
+    if (generated > 0) {
+        console_printf("MOTOR: %llu PID ticks during model request (%d tokens)\n",
+                       elapsed_ticks, generated);
+    }
     out[cap.len] = '\0';
     return (generated > 0 && cap.len > 0) ? 0 : -1;
 }
@@ -436,13 +451,20 @@ void process_command(const char *command)
             title[i] = '\0';
         }
         ui_box_top(title);
+        console_printf(" %s│%s %s[Robotics]%s\n", ui_c(UI_DIM), ui_c(UI_RESET),
+                       ui_c(UI_CYAN), ui_c(UI_RESET));
+        console_printf(" %s│%s   motor probe       Pause inference during simulated PID\n", ui_c(UI_DIM), ui_c(UI_RESET));
+        console_printf(" %s│%s   motor run 3000    Simulate a PID loop and report jitter\n", ui_c(UI_DIM), ui_c(UI_RESET));
+        console_printf(" %s│%s   motor llm on|off  Query the model during simulation\n", ui_c(UI_DIM), ui_c(UI_RESET));
+        console_printf(" %s│%s   emg               Show signal source and actuator\n", ui_c(UI_DIM), ui_c(UI_RESET));
+        console_printf(" %s│%s   emgtest synthetic Replay muscle activity in QEMU\n", ui_c(UI_DIM), ui_c(UI_RESET));
         console_printf(" %s│%s %s[AI]%s\n", ui_c(UI_DIM), ui_c(UI_RESET),
                        ui_c(UI_CYAN), ui_c(UI_RESET));
         console_printf(" %s│%s   %schat <msg>%s   Single message chat\n",
                        ui_c(UI_DIM), ui_c(UI_RESET), ui_c(UI_BOLD), ui_c(UI_RESET));
         console_printf(" %s│%s   %stalk%s         Interactive chat session\n",
                        ui_c(UI_DIM), ui_c(UI_RESET), ui_c(UI_BOLD), ui_c(UI_RESET));
-        console_printf(" %s│%s   %sdemo%s         Built-in demo prompts\n",
+        console_printf(" %s│%s   %sdemo%s         Chat demo prompts\n",
                        ui_c(UI_DIM), ui_c(UI_RESET), ui_c(UI_BOLD), ui_c(UI_RESET));
         console_printf(" %s│%s   temp / topp    Sampling controls\n", ui_c(UI_DIM), ui_c(UI_RESET));
         console_printf(" %s│%s   chatformat     Chat template [auto|off|chatml|...]\n", ui_c(UI_DIM), ui_c(UI_RESET));
@@ -451,7 +473,6 @@ void process_command(const char *command)
                        ui_c(UI_CYAN), ui_c(UI_RESET));
         console_printf(" %s│%s   version / mem  Build info, memory usage\n", ui_c(UI_DIM), ui_c(UI_RESET));
         console_printf(" %s│%s   uptime / tasktest  Ticks+seconds, preemption demo\n", ui_c(UI_DIM), ui_c(UI_RESET));
-        console_printf(" %s│%s   motor          1kHz PID motor demo + jitter\n", ui_c(UI_DIM), ui_c(UI_RESET));
         console_printf(" %s│%s   color on|off   Toggle ANSI colors\n", ui_c(UI_DIM), ui_c(UI_RESET));
         console_printf(" %s│%s   lspci / power    Hardware list, power status\n", ui_c(UI_DIM), ui_c(UI_RESET));
         console_printf(" %s│%s   reboot / shutdown  Reset or ACPI poweroff\n", ui_c(UI_DIM), ui_c(UI_RESET));
@@ -516,6 +537,13 @@ void process_command(const char *command)
     } else if (strcmp(command, "help all") == 0 || strcmp(command, "help advanced") == 0) {
         console_printf("\n");
         console_printf(" [All Commands]\n\n");
+        console_printf(" Robotics bench:\n");
+        console_printf("   motor probe        Pause a model request and count PID ticks\n");
+        console_printf("   motor run 3000     Simulated motor and jitter report\n");
+        console_printf("   motor llm on|off   Model queries during simulation\n");
+        console_printf("   emg                Signal source and actuator status\n");
+        console_printf("   emgtest synthetic  Replay synthetic EMG in QEMU\n");
+        console_printf("   m0demo             Actuator test (can move hardware on Pi 4/5)\n\n");
         console_printf(" Model Management:\n");
         console_printf("   models             List all loaded models\n");
         console_printf("   model              Show active model info\n");
@@ -2708,10 +2736,10 @@ skip_ethercat:
         console_printf(" %s%s███████╗%s %sEMBODIOS %s%s\n",
                        ui_c(UI_CYAN), ui_c(UI_BOLD), ui_c(UI_RESET),
                        ui_c(UI_BOLD), kernel_version, ui_c(UI_RESET));
-        console_printf(" %s%s██╔══██║%s codename %sPragma%s\n",
+        console_printf(" %s%s██╔══██║%s codename %sGalvani%s\n",
                        ui_c(UI_CYAN), ui_c(UI_BOLD), ui_c(UI_RESET),
                        ui_c(UI_YELLOW), ui_c(UI_RESET));
-        console_printf(" %s%s███████║%s %sOne binary. Any machine. No OS.%s\n",
+        console_printf(" %s%s███████║%s %sLocal AI and motor control on bare metal.%s\n",
                        ui_c(UI_CYAN), ui_c(UI_BOLD), ui_c(UI_RESET),
                        ui_c(UI_DIM), ui_c(UI_RESET));
         console_printf(" %s%s╚══════╝%s Build: %s\n\n",

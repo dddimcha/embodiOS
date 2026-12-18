@@ -45,7 +45,7 @@ void arch_early_init(void)
 
     uart_puts("\n");
     uart_puts("=== EMBODIOS ARM64 ===\n");
-    uart_puts("Bare-metal AI Operating System\n");
+    uart_puts("Bare-metal robotics kernel\n");
     uart_puts("\n");
 
     /* Board identity + key base addresses (board.c) */

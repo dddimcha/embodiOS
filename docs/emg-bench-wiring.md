@@ -1,6 +1,8 @@
 # M0 EMG Bench Wiring — MCP3008 + Feetech STS3215 on Raspberry Pi 4/5
 
-embodiOS M0 prosthesis bench loop: EMG electrodes → analog front end →
+**Experimental bench only.** Use a synthetic signal source. Do not connect this prototype to a person. The software stop flag does not confirm that an actuator has stopped.
+
+Signal path for a tabletop rig — synthetic source →
 MCP3008 ADC (SPI0) → 1 kHz DSP/classify → Feetech STS3215 serial-bus servo
 (aux UART). Board-gated in `kernel/drivers/adc/` and
 `kernel/drivers/actuator/` (WS-DRV, branch `m0-drv`).
@@ -110,14 +112,10 @@ Servo connector: 3 wires — DATA (yellow/white), VCC (red), GND
    that is correct; check wiring/baud/ID if the servo IS attached.
 4. With the servo wired and powered at 6 V, `m0demo` prints
    `feetech: STS3215 id 1 online, torque capped at 500` and the servo
-   horn holds its current position (torque on). Contracting the muscle
-   (or injecting a signal at CH0) sweeps the horn between the 100..900
+   horn holds its current position (torque on). Injecting a test signal at CH0 sweeps the horn between the 100..900
    count range.
-5. `shutdown`/estop disables torque — the horn goes limp. The estop
-   latches until the next `m0demo` run.
-6. Sanity without muscles: short MCP3008 CH0 to GND → envelope ~0;
-   short to 3V3 → raw counts saturate at 1023 and the DSP absurd-input
-   guard trips the estop (expected — a stuck rail is treated as a fault).
+5. The stop routine requests torque off. Its return code and software latch alone cannot verify the physical state. The next `m0demo` run attempts to re-arm the actuator.
+6. Verify fault handling with a simulated input and the actuator disconnected before hardware testing.
 
 ## References
 

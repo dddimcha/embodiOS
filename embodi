@@ -39,7 +39,7 @@ die()   { error "$@"; exit 1; }
 
 # Single source of truth for the version string
 kernel_version() {
-    grep -oP 'kernel_version = "\K[^"]+' "$KERNEL_DIR/core/kernel.c" 2>/dev/null || echo "unknown"
+    sed -n 's/^const char\* kernel_version = "\([^"]*\)".*/\1/p' "$KERNEL_DIR/core/kernel.c"
 }
 
 # Default model: env override, then repo models dir, then /tmp/models
@@ -85,12 +85,12 @@ find_ovmf() {
 
 usage() {
     cat <<EOF
-EMBODIOS Build Tool ($(kernel_version))
+embodiOS $(kernel_version) | Local AI and motor control on bare metal
 
 Usage: embodi <command> [options]
 
 Commands:
-  run               Build (if needed) and run in QEMU          [main UX]
+  run               Build (if needed) and run in QEMU
   build             Build the kernel with embedded model
   iso               Create hybrid BIOS+UEFI bootable ISO
   release           Assemble release artifacts in dist/
@@ -285,8 +285,11 @@ cmd_release() {
 
     local qemu_hint='qemu-system-x86_64'
     cat > "$DIST_DIR/QUICKSTART.txt" <<EOF
-EMBODIOS $version - Bare Metal AI OS (x86_64, SmolLM-135M embedded)
+embodiOS $version - Local AI and motor control on bare metal (x86_64)
 =====================================================================
+
+Try motor run 3000 and emgtest synthetic in QEMU. With a model embedded,
+run motor probe to count PID ticks while model generation is paused.
 
 1. QEMU direct kernel boot (PVH, fastest):
    $qemu_hint -kernel embodios.elf -m 1024M -serial stdio -display none

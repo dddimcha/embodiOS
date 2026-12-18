@@ -55,7 +55,7 @@ void ui_banner(void)
     console_printf("  %sEMBODIOS %s%s %s· codename Galvani%s\n",
                    ui_c(UI_BOLD), kernel_version, ui_c(UI_RESET),
                    ui_c(UI_DIM), ui_c(UI_RESET));
-    console_printf("  %sOne binary. Any machine. No OS.%s\n\n",
+    console_printf("  %sLocal AI and motor control on bare metal.%s\n\n",
                    ui_c(UI_DIM), ui_c(UI_RESET));
 }
 
@@ -262,7 +262,7 @@ void ui_model_ready(uint64_t load_ms)
     }
     console_printf("\n %s   loaded in %llu ms%s\n",
                    ui_c(UI_DIM), (unsigned long long)load_ms, ui_c(UI_RESET));
-    console_printf(" %s Try:%s chat <message> · demo · help\n\n",
+    console_printf(" %s Try:%s motor probe · motor run 3000 · chat <message>\n\n",
                    ui_c(UI_DIM), ui_c(UI_RESET));
 }
 
@@ -282,6 +282,6 @@ void ui_boot_model_info(void)
                        ui_c(UI_YELLOW), ui_c(UI_RESET));
         console_printf("     Rebuild with: make GGUF_MODEL=/path/to/model.gguf\n");
     }
-    console_printf(" %s Commands:%s help · demo · chat <message> · status\n\n",
+    console_printf(" %s Commands:%s help · motor probe · emgtest synthetic\n\n",
                    ui_c(UI_DIM), ui_c(UI_RESET));
 }

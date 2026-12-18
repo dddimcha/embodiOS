@@ -25,6 +25,7 @@
  */
 
 #include <embodios/motor.h>
+#include <embodios/streaming_inference.h>
 #include <embodios/rt_timer.h>
 #include <embodios/lapic_timer.h>
 #include <embodios/console.h>
@@ -64,7 +65,7 @@ static struct {
     float         integ;            /* PID integral */
     float         prev_err;         /* previous error (derivative) */
     uint32_t      hz;               /* loop rate */
-    uint64_t      ticks;            /* control ticks this run */
+    volatile uint64_t ticks;            /* control ticks this run */
 
     /* Trace handoff IRQ -> task context (single pending snapshot) */
     volatile int  trace_pending;
@@ -84,6 +85,12 @@ static struct {
 };
 
 static uint32_t jitter_buf[JITTER_MAX_SAMPLES];
+
+/* Single IRQ writer on the boot CPU. Both supported targets are 64-bit. */
+unsigned long long motor_control_ticks(void)
+{
+    return motor.ticks;
+}
 
 /* ============================================================================
  * Low-level helpers
@@ -245,7 +252,7 @@ static void motor_llm_policy(void)
     while (*q) *p++ = *q++;
     *p = '\0';
 
-    console_printf("MOTOR: LLM policy query (task context, loop keeps running)...\n");
+    console_printf("MOTOR: Querying local model during simulated control...\n");
     if (motor_llm_query(prompt, reply, sizeof(reply)) != 0) {
         console_printf("MOTOR: LLM policy unavailable (no model reply)\n");
         return;
@@ -321,13 +328,45 @@ static void motor_print_jitter(void)
  * Run command
  * ============================================================================ */
 
-static void motor_run(uint64_t ms, uint32_t hz)
+/* Simulation only. Hold the synchronous generator inside the first token
+ * callback. IRQs stay enabled and no model output reaches the setpoint. */
+struct probe_result {
+    unsigned emitted;
+    uint64_t paused_ticks;
+    uint64_t resume_tick;
+};
+
+static void pause_first_token(int token, void *ctx)
+{
+    (void)token;
+    struct probe_result *probe = ctx;
+    if (++probe->emitted != 1)
+        return;
+
+    uint64_t before = motor.ticks;
+    uint64_t start = motor_now_ms();
+    while (motor_now_ms() - start < 500)
+        cpu_relax_hint();
+    probe->resume_tick = motor.ticks;
+    probe->paused_ticks = probe->resume_tick - before;
+}
+
+static void motor_run(uint64_t ms, uint32_t hz, int probe_mode)
 {
     if (motor.running) {
         console_printf("MOTOR: already running\n");
         return;
     }
 
+    int prompt[8], prompt_len = 0;
+    if (probe_mode) {
+        prompt_len = motor_prepare_probe(prompt, 8);
+        if (prompt_len <= 0 || prompt_len > 8) {
+            console_printf("PROBE: FAIL (model and BPE tokenizer required)\n");
+            return;
+        }
+        console_printf("PROBE: simulated motor, pause after first token (500 guest ms)\n");
+    }
     uint32_t tick_hz = rt_timer_get_tick_hz();
     uint32_t requested = hz;
     if (hz == 0) { hz = 1000; requested = 1000; }
@@ -345,12 +384,14 @@ static void motor_run(uint64_t ms, uint32_t hz)
     motor.llm_request = 0;
     motor.hz = hz;
 
-    console_printf("MOTOR: run %llu ms @ %u Hz, plant=%s setpoint=%f %s, pid=(%f,%f,%f)\n",
+    if (!probe_mode) {
+        console_printf("MOTOR: run %llu ms @ %u Hz, plant=%s setpoint=%f %s, pid=(%f,%f,%f)\n",
                    (unsigned long long)ms, hz,
                    motor.plant == PLANT_SERVO ? "servo" : "dc",
                    (double)motor.setpoint,
                    motor.plant == PLANT_SERVO ? "rad" : "rad/s",
                    (double)motor.kp, (double)motor.ki, (double)motor.kd);
+    }
     if (hz != requested) {
 #if defined(__x86_64__)
         console_printf("MOTOR: note — requested %u Hz clamped to %u Hz (%s tick @ %u Hz)\n",
@@ -372,7 +413,20 @@ static void motor_run(uint64_t ms, uint32_t hz)
 
     uint64_t start_ms = motor_now_ms();
     uint64_t last_llm_ms = 0;
-    while ((motor_now_ms() - start_ms) < ms) {
+    struct probe_result result = {0};
+    uint64_t active_ticks = 0, after_pause = 0;
+    int generated = 0;
+    if (probe_mode) {
+        int output[3];
+        uint64_t before = motor.ticks;
+        generated = streaming_inference_generate_cb(prompt, prompt_len, output, 3,
+                                                    pause_first_token, &result, NULL, NULL);
+        uint64_t end = motor.ticks;
+        active_ticks = end - before - result.paused_ticks;
+        if (result.emitted)
+            after_pause = end - result.resume_tick;
+    }
+    while (!probe_mode && (motor_now_ms() - start_ms) < ms) {
         /* Trace handoff: print the snapshot recorded by the 1000th tick */
         if (motor.trace_pending) {
             console_printf("MOTOR: tick=%llu sp=%f pv=%f duty=%f\n",
@@ -400,8 +454,16 @@ static void motor_run(uint64_t ms, uint32_t hz)
     outb(MOTOR_ACTUATOR_PORT, 0);       /* actuator to safe state */
     motor.running = 0;
 
-    console_printf("MOTOR: run complete — %llu control ticks @ %u Hz\n",
-                   (unsigned long long)motor.ticks, motor.hz);
+    if (probe_mode) {
+        int ok = generated > 0 && result.emitted >= 2 && result.paused_ticks && after_pause;
+        console_printf("PROBE: emitted=%u active_ticks=%llu paused_ticks=%llu resumed_ticks=%llu\n",
+                       result.emitted, (unsigned long long)active_ticks,
+                       (unsigned long long)result.paused_ticks, (unsigned long long)after_pause);
+        console_printf("PROBE: %s\n", ok ? "PASS" : "FAIL");
+    } else {
+        console_printf("MOTOR: run complete — %llu control ticks @ %u Hz\n",
+                       (unsigned long long)motor.ticks, motor.hz);
+    }
     motor_print_jitter();
 }
 
@@ -411,7 +473,8 @@ static void motor_run(uint64_t ms, uint32_t hz)
 
 static void motor_usage(void)
 {
-    console_printf("motor run <ms> [hz]    run closed loop (default 5000 ms @ 1000 Hz)\n");
+    console_printf("motor probe            pause inference during a simulated PID run\n");
+    console_printf("motor run <ms> [hz]    simulate PID loop (default 5000 ms @ 1000 Hz)\n");
     console_printf("motor jitter           re-print last jitter report\n");
     console_printf("motor llm on|off       LLM policy adjusts setpoint (default off)\n");
     console_printf("motor plant dc|servo   plant model (default dc)\n");
@@ -444,10 +507,12 @@ void cmd_motor_dispatch(const char *args)
         return;
     }
 
-    if (strcmp(argv[0], "run") == 0) {
+    if (strcmp(argv[0], "probe") == 0) {
+        motor_run(0, 1000, 1);
+    } else if (strcmp(argv[0], "run") == 0) {
         uint64_t ms = (argc > 1) ? (uint64_t)strtoull(argv[1], NULL, 10) : 5000;
         uint32_t hz = (argc > 2) ? (uint32_t)strtoul(argv[2], NULL, 10) : 1000;
-        motor_run(ms, hz);
+        motor_run(ms, hz, 0);
     } else if (strcmp(argv[0], "jitter") == 0) {
         motor_print_jitter();
     } else if (strcmp(argv[0], "llm") == 0) {

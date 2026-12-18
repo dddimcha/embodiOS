@@ -15,7 +15,7 @@ echo ""
 
 # Sync kernel binary from kernel/ (always, so we never test a stale copy)
 if [ -f "kernel/embodios.elf" ]; then
-    cp -u kernel/embodios.elf embodios.elf
+    cp kernel/embodios.elf embodios.elf
 fi
 if [ ! -f "embodios.elf" ]; then
     echo "embodios.elf not found, building kernel..."

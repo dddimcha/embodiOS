@@ -58,6 +58,7 @@ ifeq ($(ARCH),aarch64)
         OBJCOPY := aarch64-elf-objcopy
     else ifeq ($(BUILD_OS),Darwin)
         # macOS ARM64 - use native tools (produces Mach-O, for testing only)
+        ARM64_NATIVE_DARWIN := 1
         CC := clang
         AS := as
         LD := ld
@@ -398,7 +399,7 @@ ifeq ($(ARCH),x86_64)
 endif
 
 ifeq ($(ARCH),aarch64)
-    ifeq ($(BUILD_OS),Darwin)
+    ifeq ($(ARM64_NATIVE_DARWIN),1)
         # Use assembly UART for HVF compatibility (avoids post-indexed stores)
         ARCH_AS_SOURCES = $(ARCH_DIR)/boot.S $(ARCH_DIR)/mmu.S $(ARCH_DIR)/uart_asm.S $(ARCH_DIR)/vectors.S
     else
@@ -410,7 +411,7 @@ ifeq ($(ARCH),aarch64)
         $(ARCH_DIR)/board.c \
         $(ARCH_DIR)/early_init.c \
         $(ARCH_DIR)/hal_timer.c
-    ifeq ($(BUILD_OS),Darwin)
+    ifeq ($(ARM64_NATIVE_DARWIN),1)
         ARCH_C_SOURCES += $(ARCH_DIR)/gic.c
     else
         ARCH_C_SOURCES += $(ARCH_DIR)/uart.c $(ARCH_DIR)/gic.c
@@ -506,7 +507,7 @@ ALL_OBJS += $(GPU_OBJS)
 
 embodios.elf: $(ALL_OBJS) $(ARCH_DIR)/kernel.ld $(KERNEL_LD_SCRIPT)
 ifeq ($(ARCH),aarch64)
-ifeq ($(BUILD_OS),Darwin)
+ifeq ($(ARM64_NATIVE_DARWIN),1)
 	$(LD) $(LDFLAGS) -o $@ $(ALL_OBJS)
 else
 	# Bare-metal aarch64: link with the per-board linker script
@@ -691,7 +692,7 @@ iso: embodios.elf
 	    'serial --unit=0 --speed=115200' \
 	    'terminal_input console serial' \
 	    'terminal_output console serial' \
-	    'menuentry "EMBODIOS - Bare Metal AI OS" {' \
+	    'menuentry "embodiOS - Local AI and motor control" {' \
 	    '    multiboot2 /boot/embodios.elf' \
 	    '    boot' \
 	    '}' > iso/boot/grub/grub.cfg

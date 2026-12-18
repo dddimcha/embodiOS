@@ -6,7 +6,7 @@
     "role": "maintainer",
     "name": "dddimcha",
     "email": "contact@embodios.dev",
-    "description": "Primary maintainer of embodiOS, a bare-metal AI operating system focused on deterministic, low-latency local LLM inference by minimizing OS-induced interference, especially Time To First Token (TTFT) and latency jitter.",
+    "description": "Maintainer of embodiOS, an open-source robotics kernel for studying motor control during local AI inference.",
     "webpageUrl": {
       "url": "https://embodios.dev",
       "wellKnown": ""
@@ -16,7 +16,7 @@
     {
       "guid": "embodios",
       "name": "embodiOS",
-      "description": "embodiOS is a bare-metal AI operating system where AI inference is a first-class primitive. The project focuses on reducing end-to-end inference latency by collapsing Time To First Token (TTFT) and minimizing jitter, rather than optimizing decode throughput alone. This enables fast reaction times for embodied AI, robotics, and dedicated local inference devices.",
+      "description": "embodiOS lets robotics teams reproduce timing problems when a model and a control loop share a processor. Current experiments use QEMU, a simulated motor and synthetic muscle signals. Funding supports instrumented tabletop tests and reproducible comparisons on physical boards.",
       "webpageUrl": {
         "url": "https://embodios.dev",
         "wellKnown": ""
@@ -56,7 +56,7 @@
         "guid": "full-time-maintainer",
         "status": "active",
         "name": "Full-time core maintainer",
-        "description": "Funds full-time development and maintenance of embodiOS, including kernel/runtime engineering to reduce TTFT and jitter, deterministic scheduling and memory behavior, GGUF inference robustness, real-hardware validation, releases, documentation, and contributor support.",
+        "description": "Support kernel engineering, reproducible simulation tests, hardware validation, open releases and technical documentation.",
         "amount": 120000,
         "currency": "USD",
         "frequency": "yearly",
@@ -66,7 +66,7 @@
         "guid": "core-development",
         "status": "active",
         "name": "Core development support",
-        "description": "Partial support for core development such as on-the-fly model loading, benchmarking infrastructure (TTFT/TPS/throughput/jitter), and expanded hardware support.",
+        "description": "Support timing instrumentation, artificial inference delays and physical bench comparisons for robotic grippers.",
         "amount": 50000,
         "currency": "USD",
         "frequency": "yearly",

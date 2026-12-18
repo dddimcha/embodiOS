@@ -1,5 +1,5 @@
 #!/bin/bash
-# EMBODIOS Production ISO Builder
+# embodiOS Robotics Bench ISO Builder
 # Creates a bootable ISO with embedded AI model
 
 set -e
@@ -138,7 +138,7 @@ create_iso_structure() {
     cat > "$ISO_DIR/boot/manifest.json" << EOF
 {
   "version": "1.0.0",
-  "name": "EMBODIOS Production ISO",
+  "name": "embodiOS Robotics Bench ISO",
   "kernel": {
     "path": "/boot/embodios.elf",
     "version": "$KERNEL_VERSION",
@@ -174,7 +174,7 @@ set default=0
 set menu_color_normal=white/black
 set menu_color_highlight=black/light-gray
 
-menuentry "EMBODIOS $v - AI OS" {
+menuentry "embodiOS $v - Local AI and motor control" {
     multiboot2 /boot/embodios.elf
     boot
 }
@@ -264,7 +264,7 @@ done
 # Main
 main() {
     log "=========================================="
-    log "EMBODIOS Production ISO Builder"
+    log "embodiOS Robotics Bench ISO Builder"
     log "=========================================="
     
     check_deps
