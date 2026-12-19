@@ -1,0 +1,306 @@
+> emgtest synthetic
+EMGTEST: synthetic scripted run (1s rest -> 1.5s ramp -> 1s hold -> release)
+EMG: calibration — 2 channels @ 1000 Hz
+EMG: phase 1/2 REST (2 s): relax (synthetic idle)...
+EMG: phase 2/2 MVC (2 s): contract hard (synthetic burst)...
+EMG: ch0 baseline=12.95 mvc=150.12
+EMG: ch1 baseline=13.26 mvc=106.91
+EMG: calibration OK
+EMGTEST: t=1529 ms REST -> CONTRACT (env=47.46 level=0.25)
+EMGTEST: t=3556 ms CONTRACT -> REST (env=33.14 level=0.00)
+EMGTEST: transitions=2 (expect 2)
+EMGTEST: onset latency=529 ms after burst start (includes the 1.5s ramp up to the 25% threshold)
+EMGTEST: release latency=56 ms after release (budget 100 ms)
+EMGTEST: pipeline cost mean=25 us max=642 us per sample
+EMGTEST: final state class=REST estop=no
+EMGTEST: PASS
+> emg
+EMG: source=synthetic (no EMG hardware) actuator=stub rt=stopped
+EMG: channels=2 calibrated=yes class=REST level=0.00 estop=no
+EMG: ch0 envelope=11.71 baseline=12.95 mvc=150.12
+EMG: ch1 envelope=14.60 baseline=13.26 mvc=106.91
+EMG: tick=0 last_latency=0 us jitter_max=0 us
+> emgprobe trace
+EMGPROBE: v=1 trace fs_hz=1000 channels=2 samples=1400 rest=300 ramp=150 hold=350 tail=600 onset_n=300 release_n=800 fnv=3499774904
+> emgprobe all 4 2000
+EMGPROBE: v=1 trace fs_hz=1000 channels=2 samples=1400 rest=300 ramp=150 hold=350 tail=600 onset_n=300 release_n=800 fnv=3499774904
+EMGPROBE: v=1 mark run=baseline name=open clock_us=0
+HOST: mark run=baseline name=open host_us=356922
+EMGPROBE: v=1 mark run=baseline name=close clock_us=1420126
+HOST: mark run=baseline name=close host_us=1777156
+EMGPROBE: v=1 begin run=baseline kind=baseline clock=hpet clock_hz=100000000 tick=lapic tick_hz=1000 fs_hz=1000 samples=1400 onset_n=300 release_n=800 trace_fnv=3499774904 irq_off_mode=0
+EMGPROBE: v=1 cal run=baseline baseline0_milli=13302 mvc0_milli=147965 baseline1_milli=13277 mvc1_milli=105808
+EMGPROBE: v=1 phase run=baseline name=register t_us=114
+EMGPROBE: v=1 phase run=baseline name=arm t_us=20124
+EMGPROBE: v=1 phase run=baseline name=stop t_us=1420126
+EMGPROBE: v=1 event run=baseline seq=0 kind=onset_input n=300 from=- to=- due_us=320124 fed_us=321547 phase=none env_milli=12077
+EMGPROBE: v=1 event run=baseline seq=1 kind=decision n=372 from=REST to=CONTRACT due_us=392124 fed_us=392689 phase=none env_milli=47458
+EMGPROBE: v=1 event run=baseline seq=2 kind=release_input n=800 from=- to=- due_us=820124 fed_us=821418 phase=none env_milli=126363
+EMGPROBE: v=1 event run=baseline seq=3 kind=decision n=862 from=CONTRACT to=REST due_us=882124 fed_us=882217 phase=none env_milli=32467
+EMGPROBE: v=1 latency run=baseline release_due_us=820124 release_fed_us=821418 release_input_late_us=1294 decision_n=862 decision_fed_us=882217 decision_late_us=93 latency_record_us=62000 latency_clock_us=62093 onset_decision_n=372 onset_latency_record_us=72000 budget_us=100000
+EMGPROBE: v=1 samples run=baseline fed=1400 dropped=0 late=475 max_late_us=2325 mean_late_us=762 max_batch=3 batch_caps=0 polls=939 polls_armed=939 polls_fed=925 max_gap_us=3009 record_span_us=1398370 window_us=1420012 fed_fnv=3499774904
+EMGPROBE: v=1 model run=baseline tokens_asked=0 tokens=0 gen_rc=0 workload_failed=0 pause_ms=0 pause_us=none phase_at_release=none phase_at_decision=none overlap=na rest_at_resume=na
+EMGPROBE: v=1 end run=baseline events=4 events_lost=0 missed_onset=0 missed_release=0 false_contract=0 false_rest=0 fault=0 timed_out=0 verdict=PASS reason=ok
+EMGPROBE: v=1 mark run=generate name=open clock_us=0
+HOST: mark run=generate name=open host_us=29500887
+EMGPROBE: v=1 mark run=generate name=close clock_us=3193279
+HOST: mark run=generate name=close host_us=32694246
+EMGPROBE: v=1 begin run=generate kind=generate clock=hpet clock_hz=100000000 tick=lapic tick_hz=1000 fs_hz=1000 samples=1400 onset_n=300 release_n=800 trace_fnv=3499774904 irq_off_mode=0
+EMGPROBE: v=1 cal run=generate baseline0_milli=13302 mvc0_milli=147965 baseline1_milli=13277 mvc1_milli=105808
+EMGPROBE: v=1 phase run=generate name=register t_us=6
+EMGPROBE: v=1 phase run=generate name=gen_start t_us=27
+EMGPROBE: v=1 phase run=generate name=first_token t_us=810848
+EMGPROBE: v=1 phase run=generate name=arm t_us=830848
+EMGPROBE: v=1 phase run=generate name=gen_end t_us=3193251
+EMGPROBE: v=1 phase run=generate name=stop t_us=3193279
+EMGPROBE: v=1 event run=generate seq=0 kind=onset_input n=300 from=- to=- due_us=1130848 fed_us=1132206 phase=generating env_milli=12077
+EMGPROBE: v=1 event run=generate seq=1 kind=decision n=372 from=REST to=CONTRACT due_us=1202848 fed_us=1203367 phase=generating env_milli=47458
+EMGPROBE: v=1 event run=generate seq=2 kind=release_input n=800 from=- to=- due_us=1630848 fed_us=1632176 phase=generating env_milli=126363
+EMGPROBE: v=1 event run=generate seq=3 kind=decision n=862 from=CONTRACT to=REST due_us=1692848 fed_us=1693446 phase=generating env_milli=32467
+EMGPROBE: v=1 latency run=generate release_due_us=1630848 release_fed_us=1632176 release_input_late_us=1328 decision_n=862 decision_fed_us=1693446 decision_late_us=598 latency_record_us=62000 latency_clock_us=62598 onset_decision_n=372 onset_latency_record_us=72000 budget_us=100000
+EMGPROBE: v=1 samples run=generate fed=1400 dropped=0 late=475 max_late_us=1543 mean_late_us=759 max_batch=2 batch_caps=0 polls=2110 polls_armed=940 polls_fed=926 max_gap_us=1624 record_span_us=1398946 window_us=3193273 fed_fnv=3499774904
+EMGPROBE: v=1 model run=generate tokens_asked=4 tokens=4 gen_rc=4 workload_failed=0 pause_ms=0 pause_us=none phase_at_release=generating phase_at_decision=generating overlap=1 rest_at_resume=na
+EMGPROBE: v=1 end run=generate events=4 events_lost=0 missed_onset=0 missed_release=0 false_contract=0 false_rest=0 fault=0 timed_out=0 verdict=PASS reason=ok
+EMGPROBE: v=1 mark run=pause name=open clock_us=0
+HOST: mark run=pause name=open host_us=32699040
+EMGPROBE: v=1 mark run=pause name=close clock_us=4365785
+HOST: mark run=pause name=close host_us=37064880
+EMGPROBE: v=1 begin run=pause kind=pause clock=hpet clock_hz=100000000 tick=lapic tick_hz=1000 fs_hz=1000 samples=1400 onset_n=300 release_n=800 trace_fnv=3499774904 irq_off_mode=0
+EMGPROBE: v=1 cal run=pause baseline0_milli=13302 mvc0_milli=147965 baseline1_milli=13277 mvc1_milli=105808
+EMGPROBE: v=1 phase run=pause name=register t_us=4
+EMGPROBE: v=1 phase run=pause name=gen_start t_us=5
+EMGPROBE: v=1 phase run=pause name=first_token t_us=788659
+EMGPROBE: v=1 phase run=pause name=pause_begin t_us=788659
+EMGPROBE: v=1 phase run=pause name=arm t_us=808659
+EMGPROBE: v=1 phase run=pause name=pause_end t_us=2788714
+EMGPROBE: v=1 phase run=pause name=gen_end t_us=4365781
+EMGPROBE: v=1 phase run=pause name=stop t_us=4365785
+EMGPROBE: v=1 event run=pause seq=0 kind=onset_input n=300 from=- to=- due_us=1108659 fed_us=1109842 phase=paused env_milli=12077
+EMGPROBE: v=1 event run=pause seq=1 kind=decision n=372 from=REST to=CONTRACT due_us=1180659 fed_us=1180877 phase=paused env_milli=47458
+EMGPROBE: v=1 event run=pause seq=2 kind=release_input n=800 from=- to=- due_us=1608659 fed_us=1609934 phase=paused env_milli=126363
+EMGPROBE: v=1 event run=pause seq=3 kind=decision n=862 from=CONTRACT to=REST due_us=1670659 fed_us=1671929 phase=paused env_milli=32467
+EMGPROBE: v=1 latency run=pause release_due_us=1608659 release_fed_us=1609934 release_input_late_us=1275 decision_n=862 decision_fed_us=1671929 decision_late_us=1270 latency_record_us=62000 latency_clock_us=63270 onset_decision_n=372 onset_latency_record_us=72000 budget_us=100000
+EMGPROBE: v=1 samples run=pause fed=1400 dropped=0 late=477 max_late_us=1574 mean_late_us=761 max_batch=2 batch_caps=0 polls=2881 polls_armed=936 polls_fed=923 max_gap_us=1617 record_span_us=1397729 window_us=4365781 fed_fnv=3499774904
+EMGPROBE: v=1 model run=pause tokens_asked=3 tokens=3 gen_rc=3 workload_failed=0 pause_ms=2000 pause_us=2000055 phase_at_release=paused phase_at_decision=paused overlap=1 rest_at_resume=1
+EMGPROBE: v=1 end run=pause events=4 events_lost=0 missed_onset=0 missed_release=0 false_contract=0 false_rest=0 fault=0 timed_out=0 verdict=PASS reason=ok
+EMGPROBE: v=1 done runs=3 pass=3 fail=0 no_overlap=0 result=PASS
+> emgprobe all 4 2000
+EMGPROBE: v=1 trace fs_hz=1000 channels=2 samples=1400 rest=300 ramp=150 hold=350 tail=600 onset_n=300 release_n=800 fnv=3499774904
+EMGPROBE: v=1 mark run=baseline name=open clock_us=0
+HOST: mark run=baseline name=open host_us=37091952
+EMGPROBE: v=1 mark run=baseline name=close clock_us=1419391
+HOST: mark run=baseline name=close host_us=38511410
+EMGPROBE: v=1 begin run=baseline kind=baseline clock=hpet clock_hz=100000000 tick=lapic tick_hz=1000 fs_hz=1000 samples=1400 onset_n=300 release_n=800 trace_fnv=3499774904 irq_off_mode=0
+EMGPROBE: v=1 cal run=baseline baseline0_milli=13302 mvc0_milli=147965 baseline1_milli=13277 mvc1_milli=105808
+EMGPROBE: v=1 phase run=baseline name=register t_us=4
+EMGPROBE: v=1 phase run=baseline name=arm t_us=20005
+EMGPROBE: v=1 phase run=baseline name=stop t_us=1419391
+EMGPROBE: v=1 event run=baseline seq=0 kind=onset_input n=300 from=- to=- due_us=320005 fed_us=321476 phase=none env_milli=12077
+EMGPROBE: v=1 event run=baseline seq=1 kind=decision n=372 from=REST to=CONTRACT due_us=392005 fed_us=392621 phase=none env_milli=47458
+EMGPROBE: v=1 event run=baseline seq=2 kind=release_input n=800 from=- to=- due_us=820005 fed_us=821205 phase=none env_milli=126363
+EMGPROBE: v=1 event run=baseline seq=3 kind=decision n=862 from=CONTRACT to=REST due_us=882005 fed_us=882026 phase=none env_milli=32467
+EMGPROBE: v=1 latency run=baseline release_due_us=820005 release_fed_us=821205 release_input_late_us=1200 decision_n=862 decision_fed_us=882026 decision_late_us=21 latency_record_us=62000 latency_clock_us=62021 onset_decision_n=372 onset_latency_record_us=72000 budget_us=100000
+EMGPROBE: v=1 samples run=baseline fed=1400 dropped=0 late=477 max_late_us=2818 mean_late_us=757 max_batch=3 batch_caps=0 polls=937 polls_armed=937 polls_fed=923 max_gap_us=3071 record_span_us=1398937 window_us=1419387 fed_fnv=3499774904
+EMGPROBE: v=1 model run=baseline tokens_asked=0 tokens=0 gen_rc=0 workload_failed=0 pause_ms=0 pause_us=none phase_at_release=none phase_at_decision=none overlap=na rest_at_resume=na
+EMGPROBE: v=1 end run=baseline events=4 events_lost=0 missed_onset=0 missed_release=0 false_contract=0 false_rest=0 fault=0 timed_out=0 verdict=PASS reason=ok
+EMGPROBE: v=1 mark run=generate name=open clock_us=0
+HOST: mark run=generate name=open host_us=38515732
+EMGPROBE: v=1 mark run=generate name=close clock_us=3173288
+HOST: mark run=generate name=close host_us=41689071
+EMGPROBE: v=1 begin run=generate kind=generate clock=hpet clock_hz=100000000 tick=lapic tick_hz=1000 fs_hz=1000 samples=1400 onset_n=300 release_n=800 trace_fnv=3499774904 irq_off_mode=0
+EMGPROBE: v=1 cal run=generate baseline0_milli=13302 mvc0_milli=147965 baseline1_milli=13277 mvc1_milli=105808
+EMGPROBE: v=1 phase run=generate name=register t_us=5
+EMGPROBE: v=1 phase run=generate name=gen_start t_us=5
+EMGPROBE: v=1 phase run=generate name=first_token t_us=788834
+EMGPROBE: v=1 phase run=generate name=arm t_us=808834
+EMGPROBE: v=1 phase run=generate name=gen_end t_us=3173283
+EMGPROBE: v=1 phase run=generate name=stop t_us=3173288
+EMGPROBE: v=1 event run=generate seq=0 kind=onset_input n=300 from=- to=- due_us=1108834 fed_us=1109702 phase=generating env_milli=12077
+EMGPROBE: v=1 event run=generate seq=1 kind=decision n=372 from=REST to=CONTRACT due_us=1180834 fed_us=1181009 phase=generating env_milli=47458
+EMGPROBE: v=1 event run=generate seq=2 kind=release_input n=800 from=- to=- due_us=1608834 fed_us=1609390 phase=generating env_milli=126363
+EMGPROBE: v=1 event run=generate seq=3 kind=decision n=862 from=CONTRACT to=REST due_us=1670834 fed_us=1670922 phase=generating env_milli=32467
+EMGPROBE: v=1 latency run=generate release_due_us=1608834 release_fed_us=1609390 release_input_late_us=556 decision_n=862 decision_fed_us=1670922 decision_late_us=88 latency_record_us=62000 latency_clock_us=62088 onset_decision_n=372 onset_latency_record_us=72000 budget_us=100000
+EMGPROBE: v=1 samples run=generate fed=1400 dropped=0 late=475 max_late_us=1553 mean_late_us=762 max_batch=2 batch_caps=0 polls=2100 polls_armed=939 polls_fed=925 max_gap_us=1582 record_span_us=1398602 window_us=3173283 fed_fnv=3499774904
+EMGPROBE: v=1 model run=generate tokens_asked=4 tokens=4 gen_rc=4 workload_failed=0 pause_ms=0 pause_us=none phase_at_release=generating phase_at_decision=generating overlap=1 rest_at_resume=na
+EMGPROBE: v=1 end run=generate events=4 events_lost=0 missed_onset=0 missed_release=0 false_contract=0 false_rest=0 fault=0 timed_out=0 verdict=PASS reason=ok
+EMGPROBE: v=1 mark run=pause name=open clock_us=0
+HOST: mark run=pause name=open host_us=41693169
+EMGPROBE: v=1 mark run=pause name=close clock_us=4372573
+HOST: mark run=pause name=close host_us=46065750
+EMGPROBE: v=1 begin run=pause kind=pause clock=hpet clock_hz=100000000 tick=lapic tick_hz=1000 fs_hz=1000 samples=1400 onset_n=300 release_n=800 trace_fnv=3499774904 irq_off_mode=0
+EMGPROBE: v=1 cal run=pause baseline0_milli=13302 mvc0_milli=147965 baseline1_milli=13277 mvc1_milli=105808
+EMGPROBE: v=1 phase run=pause name=register t_us=4
+EMGPROBE: v=1 phase run=pause name=gen_start t_us=5
+EMGPROBE: v=1 phase run=pause name=first_token t_us=791261
+EMGPROBE: v=1 phase run=pause name=pause_begin t_us=791261
+EMGPROBE: v=1 phase run=pause name=arm t_us=811261
+EMGPROBE: v=1 phase run=pause name=pause_end t_us=2791261
+EMGPROBE: v=1 phase run=pause name=gen_end t_us=4372569
+EMGPROBE: v=1 phase run=pause name=stop t_us=4372573
+EMGPROBE: v=1 event run=pause seq=0 kind=onset_input n=300 from=- to=- due_us=1111261 fed_us=1112613 phase=paused env_milli=12077
+EMGPROBE: v=1 event run=pause seq=1 kind=decision n=372 from=REST to=CONTRACT due_us=1183261 fed_us=1183837 phase=paused env_milli=47458
+EMGPROBE: v=1 event run=pause seq=2 kind=release_input n=800 from=- to=- due_us=1611261 fed_us=1612553 phase=paused env_milli=126363
+EMGPROBE: v=1 event run=pause seq=3 kind=decision n=862 from=CONTRACT to=REST due_us=1673261 fed_us=1674703 phase=paused env_milli=32467
+EMGPROBE: v=1 latency run=pause release_due_us=1611261 release_fed_us=1612553 release_input_late_us=1292 decision_n=862 decision_fed_us=1674703 decision_late_us=1442 latency_record_us=62000 latency_clock_us=63442 onset_decision_n=372 onset_latency_record_us=72000 budget_us=100000
+EMGPROBE: v=1 samples run=pause fed=1400 dropped=0 late=476 max_late_us=1531 mean_late_us=749 max_batch=2 batch_caps=0 polls=2887 polls_armed=938 polls_fed=924 max_gap_us=1633 record_span_us=1397671 window_us=4372569 fed_fnv=3499774904
+EMGPROBE: v=1 model run=pause tokens_asked=3 tokens=3 gen_rc=3 workload_failed=0 pause_ms=2000 pause_us=2000000 phase_at_release=paused phase_at_decision=paused overlap=1 rest_at_resume=1
+EMGPROBE: v=1 end run=pause events=4 events_lost=0 missed_onset=0 missed_release=0 false_contract=0 false_rest=0 fault=0 timed_out=0 verdict=PASS reason=ok
+EMGPROBE: v=1 done runs=3 pass=3 fail=0 no_overlap=0 result=PASS
+> emgprobe all 4 2000
+EMGPROBE: v=1 trace fs_hz=1000 channels=2 samples=1400 rest=300 ramp=150 hold=350 tail=600 onset_n=300 release_n=800 fnv=3499774904
+EMGPROBE: v=1 mark run=baseline name=open clock_us=0
+HOST: mark run=baseline name=open host_us=46096520
+EMGPROBE: v=1 mark run=baseline name=close clock_us=1420051
+HOST: mark run=baseline name=close host_us=47516646
+EMGPROBE: v=1 begin run=baseline kind=baseline clock=hpet clock_hz=100000000 tick=lapic tick_hz=1000 fs_hz=1000 samples=1400 onset_n=300 release_n=800 trace_fnv=3499774904 irq_off_mode=0
+EMGPROBE: v=1 cal run=baseline baseline0_milli=13302 mvc0_milli=147965 baseline1_milli=13277 mvc1_milli=105808
+EMGPROBE: v=1 phase run=baseline name=register t_us=4
+EMGPROBE: v=1 phase run=baseline name=arm t_us=20004
+EMGPROBE: v=1 phase run=baseline name=stop t_us=1420051
+EMGPROBE: v=1 event run=baseline seq=0 kind=onset_input n=300 from=- to=- due_us=320004 fed_us=321426 phase=none env_milli=12077
+EMGPROBE: v=1 event run=baseline seq=1 kind=decision n=372 from=REST to=CONTRACT due_us=392004 fed_us=392925 phase=none env_milli=47458
+EMGPROBE: v=1 event run=baseline seq=2 kind=release_input n=800 from=- to=- due_us=820004 fed_us=820328 phase=none env_milli=126363
+EMGPROBE: v=1 event run=baseline seq=3 kind=decision n=862 from=CONTRACT to=REST due_us=882004 fed_us=882826 phase=none env_milli=32467
+EMGPROBE: v=1 latency run=baseline release_due_us=820004 release_fed_us=820328 release_input_late_us=324 decision_n=862 decision_fed_us=882826 decision_late_us=822 latency_record_us=62000 latency_clock_us=62822 onset_decision_n=372 onset_latency_record_us=72000 budget_us=100000
+EMGPROBE: v=1 samples run=baseline fed=1400 dropped=0 late=477 max_late_us=1596 mean_late_us=758 max_batch=2 batch_caps=0 polls=937 polls_armed=937 polls_fed=924 max_gap_us=1604 record_span_us=1399489 window_us=1420047 fed_fnv=3499774904
+EMGPROBE: v=1 model run=baseline tokens_asked=0 tokens=0 gen_rc=0 workload_failed=0 pause_ms=0 pause_us=none phase_at_release=none phase_at_decision=none overlap=na rest_at_resume=na
+EMGPROBE: v=1 end run=baseline events=4 events_lost=0 missed_onset=0 missed_release=0 false_contract=0 false_rest=0 fault=0 timed_out=0 verdict=PASS reason=ok
+EMGPROBE: v=1 mark run=generate name=open clock_us=0
+HOST: mark run=generate name=open host_us=47520401
+EMGPROBE: v=1 mark run=generate name=close clock_us=3203760
+HOST: mark run=generate name=close host_us=50724217
+EMGPROBE: v=1 begin run=generate kind=generate clock=hpet clock_hz=100000000 tick=lapic tick_hz=1000 fs_hz=1000 samples=1400 onset_n=300 release_n=800 trace_fnv=3499774904 irq_off_mode=0
+EMGPROBE: v=1 cal run=generate baseline0_milli=13302 mvc0_milli=147965 baseline1_milli=13277 mvc1_milli=105808
+EMGPROBE: v=1 phase run=generate name=register t_us=9
+EMGPROBE: v=1 phase run=generate name=gen_start t_us=9
+EMGPROBE: v=1 phase run=generate name=first_token t_us=803171
+EMGPROBE: v=1 phase run=generate name=arm t_us=823171
+EMGPROBE: v=1 phase run=generate name=gen_end t_us=3203756
+EMGPROBE: v=1 phase run=generate name=stop t_us=3203760
+EMGPROBE: v=1 event run=generate seq=0 kind=onset_input n=300 from=- to=- due_us=1123171 fed_us=1124700 phase=generating env_milli=12077
+EMGPROBE: v=1 event run=generate seq=1 kind=decision n=372 from=REST to=CONTRACT due_us=1195171 fed_us=1196088 phase=generating env_milli=47458
+EMGPROBE: v=1 event run=generate seq=2 kind=release_input n=800 from=- to=- due_us=1623171 fed_us=1623386 phase=generating env_milli=126363
+EMGPROBE: v=1 event run=generate seq=3 kind=decision n=862 from=CONTRACT to=REST due_us=1685171 fed_us=1685459 phase=generating env_milli=32467
+EMGPROBE: v=1 latency run=generate release_due_us=1623171 release_fed_us=1623386 release_input_late_us=215 decision_n=862 decision_fed_us=1685459 decision_late_us=288 latency_record_us=62000 latency_clock_us=62288 onset_decision_n=372 onset_latency_record_us=72000 budget_us=100000
+EMGPROBE: v=1 samples run=generate fed=1400 dropped=0 late=476 max_late_us=1539 mean_late_us=768 max_batch=2 batch_caps=0 polls=2117 polls_armed=939 polls_fed=925 max_gap_us=1611 record_span_us=1398711 window_us=3203751 fed_fnv=3499774904
+EMGPROBE: v=1 model run=generate tokens_asked=4 tokens=4 gen_rc=4 workload_failed=0 pause_ms=0 pause_us=none phase_at_release=generating phase_at_decision=generating overlap=1 rest_at_resume=na
+EMGPROBE: v=1 end run=generate events=4 events_lost=0 missed_onset=0 missed_release=0 false_contract=0 false_rest=0 fault=0 timed_out=0 verdict=PASS reason=ok
+EMGPROBE: v=1 mark run=pause name=open clock_us=0
+HOST: mark run=pause name=open host_us=50728587
+EMGPROBE: v=1 mark run=pause name=close clock_us=4419309
+HOST: mark run=pause name=close host_us=55147948
+EMGPROBE: v=1 begin run=pause kind=pause clock=hpet clock_hz=100000000 tick=lapic tick_hz=1000 fs_hz=1000 samples=1400 onset_n=300 release_n=800 trace_fnv=3499774904 irq_off_mode=0
+EMGPROBE: v=1 cal run=pause baseline0_milli=13302 mvc0_milli=147965 baseline1_milli=13277 mvc1_milli=105808
+EMGPROBE: v=1 phase run=pause name=register t_us=6
+EMGPROBE: v=1 phase run=pause name=gen_start t_us=7
+EMGPROBE: v=1 phase run=pause name=first_token t_us=804563
+EMGPROBE: v=1 phase run=pause name=pause_begin t_us=804563
+EMGPROBE: v=1 phase run=pause name=arm t_us=824563
+EMGPROBE: v=1 phase run=pause name=pause_end t_us=2804564
+EMGPROBE: v=1 phase run=pause name=gen_end t_us=4419305
+EMGPROBE: v=1 phase run=pause name=stop t_us=4419309
+EMGPROBE: v=1 event run=pause seq=0 kind=onset_input n=300 from=- to=- due_us=1124563 fed_us=1125968 phase=paused env_milli=12077
+EMGPROBE: v=1 event run=pause seq=1 kind=decision n=372 from=REST to=CONTRACT due_us=1196563 fed_us=1197540 phase=paused env_milli=47458
+EMGPROBE: v=1 event run=pause seq=2 kind=release_input n=800 from=- to=- due_us=1624563 fed_us=1625838 phase=paused env_milli=126363
+EMGPROBE: v=1 event run=pause seq=3 kind=decision n=862 from=CONTRACT to=REST due_us=1686563 fed_us=1686654 phase=paused env_milli=32467
+EMGPROBE: v=1 latency run=pause release_due_us=1624563 release_fed_us=1625838 release_input_late_us=1275 decision_n=862 decision_fed_us=1686654 decision_late_us=91 latency_record_us=62000 latency_clock_us=62091 onset_decision_n=372 onset_latency_record_us=72000 budget_us=100000
+EMGPROBE: v=1 samples run=pause fed=1400 dropped=0 late=476 max_late_us=2600 mean_late_us=757 max_batch=3 batch_caps=0 polls=2924 polls_armed=938 polls_fed=925 max_gap_us=3017 record_span_us=1399741 window_us=4419303 fed_fnv=3499774904
+EMGPROBE: v=1 model run=pause tokens_asked=3 tokens=3 gen_rc=3 workload_failed=0 pause_ms=2000 pause_us=2000001 phase_at_release=paused phase_at_decision=paused overlap=1 rest_at_resume=1
+EMGPROBE: v=1 end run=pause events=4 events_lost=0 missed_onset=0 missed_release=0 false_contract=0 false_rest=0 fault=0 timed_out=0 verdict=PASS reason=ok
+EMGPROBE: v=1 done runs=3 pass=3 fail=0 no_overlap=0 result=PASS
+> emgprobe pause 850
+EMGPROBE: v=1 trace fs_hz=1000 channels=2 samples=1400 rest=300 ramp=150 hold=350 tail=600 onset_n=300 release_n=800 fnv=3499774904
+EMGPROBE: v=1 mark run=pause name=open clock_us=0
+HOST: mark run=pause name=open host_us=55177397
+EMGPROBE: v=1 mark run=pause name=close clock_us=3284597
+HOST: mark run=pause name=close host_us=58462054
+EMGPROBE: v=1 begin run=pause kind=pause clock=hpet clock_hz=100000000 tick=lapic tick_hz=1000 fs_hz=1000 samples=1400 onset_n=300 release_n=800 trace_fnv=3499774904 irq_off_mode=0
+EMGPROBE: v=1 cal run=pause baseline0_milli=13302 mvc0_milli=147965 baseline1_milli=13277 mvc1_milli=105808
+EMGPROBE: v=1 phase run=pause name=register t_us=5
+EMGPROBE: v=1 phase run=pause name=gen_start t_us=6
+EMGPROBE: v=1 phase run=pause name=first_token t_us=806793
+EMGPROBE: v=1 phase run=pause name=pause_begin t_us=806793
+EMGPROBE: v=1 phase run=pause name=arm t_us=826793
+EMGPROBE: v=1 phase run=pause name=pause_end t_us=1656793
+EMGPROBE: v=1 phase run=pause name=gen_end t_us=3284592
+EMGPROBE: v=1 phase run=pause name=stop t_us=3284597
+EMGPROBE: v=1 event run=pause seq=0 kind=onset_input n=300 from=- to=- due_us=1126793 fed_us=1126871 phase=paused env_milli=12077
+EMGPROBE: v=1 event run=pause seq=1 kind=decision n=372 from=REST to=CONTRACT due_us=1198793 fed_us=1199631 phase=paused env_milli=47458
+EMGPROBE: v=1 event run=pause seq=2 kind=release_input n=800 from=- to=- due_us=1626793 fed_us=1627109 phase=paused env_milli=126363
+EMGPROBE: v=1 event run=pause seq=3 kind=decision n=862 from=CONTRACT to=REST due_us=1688793 fed_us=1689454 phase=resumed env_milli=32467
+EMGPROBE: v=1 latency run=pause release_due_us=1626793 release_fed_us=1627109 release_input_late_us=316 decision_n=862 decision_fed_us=1689454 decision_late_us=661 latency_record_us=62000 latency_clock_us=62661 onset_decision_n=372 onset_latency_record_us=72000 budget_us=100000
+EMGPROBE: v=1 samples run=pause fed=1400 dropped=0 late=469 max_late_us=1542 mean_late_us=750 max_batch=2 batch_caps=0 polls=2180 polls_armed=944 polls_fed=931 max_gap_us=1626 record_span_us=1399721 window_us=3284592 fed_fnv=3499774904
+EMGPROBE: v=1 model run=pause tokens_asked=3 tokens=3 gen_rc=3 workload_failed=0 pause_ms=850 pause_us=850000 phase_at_release=paused phase_at_decision=resumed overlap=1 rest_at_resume=0
+EMGPROBE: v=1 end run=pause events=4 events_lost=0 missed_onset=0 missed_release=0 false_contract=0 false_rest=0 fault=0 timed_out=0 verdict=FAIL reason=no_rest_before_resume
+EMGPROBE: v=1 done runs=1 pass=0 fail=1 no_overlap=0 result=FAIL
+> emgprobe pause 400
+EMGPROBE: v=1 trace fs_hz=1000 channels=2 samples=1400 rest=300 ramp=150 hold=350 tail=600 onset_n=300 release_n=800 fnv=3499774904
+EMGPROBE: v=1 mark run=pause name=open clock_us=0
+HOST: mark run=pause name=open host_us=58496289
+EMGPROBE: v=1 mark run=pause name=close clock_us=2829056
+HOST: mark run=pause name=close host_us=61325436
+EMGPROBE: v=1 begin run=pause kind=pause clock=hpet clock_hz=100000000 tick=lapic tick_hz=1000 fs_hz=1000 samples=1400 onset_n=300 release_n=800 trace_fnv=3499774904 irq_off_mode=0
+EMGPROBE: v=1 cal run=pause baseline0_milli=13302 mvc0_milli=147965 baseline1_milli=13277 mvc1_milli=105808
+EMGPROBE: v=1 phase run=pause name=register t_us=4
+EMGPROBE: v=1 phase run=pause name=gen_start t_us=5
+EMGPROBE: v=1 phase run=pause name=first_token t_us=799518
+EMGPROBE: v=1 phase run=pause name=pause_begin t_us=799518
+EMGPROBE: v=1 phase run=pause name=arm t_us=819518
+EMGPROBE: v=1 phase run=pause name=pause_end t_us=1199518
+EMGPROBE: v=1 phase run=pause name=gen_end t_us=2829052
+EMGPROBE: v=1 phase run=pause name=stop t_us=2829056
+EMGPROBE: v=1 event run=pause seq=0 kind=onset_input n=300 from=- to=- due_us=1119518 fed_us=1120216 phase=paused env_milli=12077
+EMGPROBE: v=1 event run=pause seq=1 kind=decision n=372 from=REST to=CONTRACT due_us=1191518 fed_us=1192951 phase=paused env_milli=47458
+EMGPROBE: v=1 event run=pause seq=2 kind=release_input n=800 from=- to=- due_us=1619518 fed_us=1620324 phase=resumed env_milli=126363
+EMGPROBE: v=1 event run=pause seq=3 kind=decision n=862 from=CONTRACT to=REST due_us=1681518 fed_us=1682255 phase=resumed env_milli=32467
+EMGPROBE: v=1 latency run=pause release_due_us=1619518 release_fed_us=1620324 release_input_late_us=806 decision_n=862 decision_fed_us=1682255 decision_late_us=737 latency_record_us=62000 latency_clock_us=62737 onset_decision_n=372 onset_latency_record_us=72000 budget_us=100000
+EMGPROBE: v=1 samples run=pause fed=1400 dropped=0 late=470 max_late_us=1530 mean_late_us=754 max_batch=2 batch_caps=0 polls=1882 polls_armed=944 polls_fed=930 max_gap_us=2239 record_span_us=1399349 window_us=2829052 fed_fnv=3499774904
+EMGPROBE: v=1 model run=pause tokens_asked=3 tokens=3 gen_rc=3 workload_failed=0 pause_ms=400 pause_us=400000 phase_at_release=resumed phase_at_decision=resumed overlap=0 rest_at_resume=0
+EMGPROBE: v=1 end run=pause events=4 events_lost=0 missed_onset=0 missed_release=0 false_contract=0 false_rest=0 fault=0 timed_out=0 verdict=NO_OVERLAP reason=release_outside_pause
+EMGPROBE: v=1 done runs=1 pass=0 fail=0 no_overlap=1 result=FAIL
+> emg
+EMG: source=synthetic (no EMG hardware) actuator=stub rt=stopped
+EMG: channels=2 calibrated=yes class=REST level=0.00 estop=no
+EMG: ch0 envelope=11.71 baseline=12.95 mvc=150.12
+EMG: ch1 envelope=14.60 baseline=13.26 mvc=106.91
+EMG: tick=0 last_latency=0 us jitter_max=0 us
+> emgtest synthetic
+EMGTEST: synthetic scripted run (1s rest -> 1.5s ramp -> 1s hold -> release)
+EMG: calibration — 2 channels @ 1000 Hz
+EMG: phase 1/2 REST (2 s): relax (synthetic idle)...
+EMG: phase 2/2 MVC (2 s): contract hard (synthetic burst)...
+EMG: ch0 baseline=12.95 mvc=150.12
+EMG: ch1 baseline=13.26 mvc=106.91
+EMG: calibration OK
+EMGTEST: t=1529 ms REST -> CONTRACT (env=47.46 level=0.25)
+EMGTEST: t=3556 ms CONTRACT -> REST (env=33.14 level=0.00)
+EMGTEST: transitions=2 (expect 2)
+EMGTEST: onset latency=529 ms after burst start (includes the 1.5s ramp up to the 25% threshold)
+EMGTEST: release latency=56 ms after release (budget 100 ms)
+EMGTEST: pipeline cost mean=26 us max=367 us per sample
+EMGTEST: final state class=REST estop=no
+EMGTEST: PASS
+> motor probe
+PROBE: simulated motor, pause after first token (500 guest ms)
+PROBE: emitted=3 active_ticks=1673 paused_ticks=111 resumed_ticks=1116
+PROBE: PASS
+JITTER: count=1784 mean=3489.48 us stddev=426.55 us min=0 us max=6341 us p99=3826 us
+SELFTEST: 137 corrupted copies of the log rejected, 0 accepted
+STATE: `emg` dump identical before and after emgprobe
+LEGACY: emgtest synthetic transitions identical before and after
+RESULT: run          verdict    reason                 latency_record_ms latency_clock_ms release_in_late_ms late/1400 dropped max_late_ms missed_release false phase@release phase@decision rest@resume irq_off clock_vs_host
+RESULT: baseline     PASS       ok                                 62.00            62.09               1.29       475       0        2.33              0     0          none           none         n/a       0         1.000
+RESULT: generate     PASS       ok                                 62.00            62.60               1.33       475       0        1.54              0     0    generating     generating         n/a       0         1.000
+RESULT: pause        PASS       ok                                 62.00            63.27               1.27       477       0        1.57              0     0        paused         paused         yes       0         1.000
+RESULT: baseline     PASS       ok                                 62.00            62.02               1.20       477       0        2.82              0     0          none           none         n/a       0         1.000
+RESULT: generate     PASS       ok                                 62.00            62.09               0.56       475       0        1.55              0     0    generating     generating         n/a       0         1.000
+RESULT: pause        PASS       ok                                 62.00            63.44               1.29       476       0        1.53              0     0        paused         paused         yes       0         1.000
+RESULT: baseline     PASS       ok                                 62.00            62.82               0.32       477       0        1.60              0     0          none           none         n/a       0         1.000
+RESULT: generate     PASS       ok                                 62.00            62.29               0.21       476       0        1.54              0     0    generating     generating         n/a       0         1.000
+RESULT: pause        PASS       ok                                 62.00            62.09               1.27       476       0        2.60              0     0        paused         paused         yes       0         1.000
+RESULT: pause*       FAIL       no_rest_before_resume              62.00            62.66               0.32       469       0        1.54              0     0        paused        resumed          no       0         1.000
+RESULT: pause*       NO_OVERLAP release_outside_pause              62.00            62.74               0.81       470       0        1.53              0     0       resumed        resumed          no       0         1.000
+RESULT: * negative control: a pause too short to contain the decision. It must end in exactly the verdict and reason shown.
+RESULT: latency_clock_ms is counted from the time the release sample was due. Budget 100 ms.
+RESULT: 11 runs listed one by one. The sample is small: no percentile is reported.
+EMGPROBE-RUNNER: PASS

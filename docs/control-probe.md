@@ -34,7 +34,7 @@ The runner boots QEMU without a network adapter. It checks the serial prompt, EM
 
 Software emulation can distort the guest clock. The timer may clamp to the platform tick rate. The jitter buffer retains up to 8,192 samples and reports positive interval lateness only. A callback count cannot establish a worst-case bound or prove that motion followed a command. The model and controller share kernel memory. This experiment injects a cooperative delay, not memory corruption, interrupt loss or a crash.
 
-The next test is a synthetic release during the pause. See the [roadmap](ROADMAP.md).
+A synthetic release during the pause is a separate command, `emgprobe`. See the [release replay](release-probe.md).
 
 ## Recorded examples
 

@@ -237,7 +237,9 @@ KERNEL_C_SOURCES = \
     core/emg/dsp.c \
     core/emg/classify.c \
     core/emg/emg.c \
+    core/emg/replay.c \
     core/cmd_emg.c \
+    core/cmd_emgprobe.c \
     fs/embfs.c \
     drivers/pci/pci.c \
     drivers/block/virtio_blk.c \

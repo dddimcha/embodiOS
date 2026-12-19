@@ -41,6 +41,7 @@ void arch_reboot(void);
 void pmm_print_stats(void);
 void heap_stats(void);
 int cmd_emg_dispatch(const char *command); /* core/cmd_emg.c (WS-DSP, SPEC-M0) */
+void cmd_emgprobe_dispatch(const char *args); /* core/cmd_emgprobe.c */
 
 /* Helper to parse integer from string */
 static int parse_int(const char *s)
@@ -458,6 +459,7 @@ void process_command(const char *command)
         console_printf(" %s│%s   motor llm on|off  Query the model during simulation\n", ui_c(UI_DIM), ui_c(UI_RESET));
         console_printf(" %s│%s   emg               Show signal source and actuator\n", ui_c(UI_DIM), ui_c(UI_RESET));
         console_printf(" %s│%s   emgtest synthetic Replay muscle activity in QEMU\n", ui_c(UI_DIM), ui_c(UI_RESET));
+        console_printf(" %s│%s   emgprobe all      Time a synthetic release while the model runs or is held\n", ui_c(UI_DIM), ui_c(UI_RESET));
         console_printf(" %s│%s %s[AI]%s\n", ui_c(UI_DIM), ui_c(UI_RESET),
                        ui_c(UI_CYAN), ui_c(UI_RESET));
         console_printf(" %s│%s   %schat <msg>%s   Single message chat\n",
@@ -543,6 +545,7 @@ void process_command(const char *command)
         console_printf("   motor llm on|off   Model queries during simulation\n");
         console_printf("   emg                Signal source and actuator status\n");
         console_printf("   emgtest synthetic  Replay synthetic EMG in QEMU\n");
+        console_printf("   emgprobe all       Synthetic release timing: no model, generating, held\n");
         console_printf("   m0demo             Actuator test (can move hardware on Pi 4/5)\n\n");
         console_printf(" Model Management:\n");
         console_printf("   models             List all loaded models\n");
@@ -2717,6 +2720,11 @@ skip_ethercat:
                (command[5] == '\0' || command[5] == ' ')) {
         /* RT motor control demo — handled in core/cmd_motor.c */
         cmd_motor_dispatch(command + 5);
+    } else if (strncmp(command, "emgprobe", 8) == 0 &&
+               (command[8] == '\0' || command[8] == ' ')) {
+        /* Synthetic release replay against the model — core/cmd_emgprobe.c.
+         * Simulation only; refuses on builds with a real actuator driver. */
+        cmd_emgprobe_dispatch(command + 8);
     } else if (cmd_emg_dispatch(command)) {
         /* WS-DSP (SPEC-M0): EMG bench loop (emg/emgcal/emgtest/m0demo) —
          * handled in core/cmd_emg.c. Keep this hunk disjoint. */
