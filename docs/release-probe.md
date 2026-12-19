@@ -29,7 +29,7 @@ The timer callback prints nothing, allocates nothing and takes no lock. The comm
 | Record time | sample index / sample rate | the record and the algorithm only |
 | Clock time | the guest counter, in microseconds from the start of the run | the timer, the emulator and the load |
 
-Each event carries both: the sample index `n`, the time the sample was due (`due_us`) and the time the callback fed it (`fed_us`). `latency_record_us` is the decision sample minus the release sample. `latency_clock_us` is the decision feed time minus the release due time. A run fails when `latency_clock_us` is above 100 ms (`budget_us`). That is the budget `emgtest synthetic` already uses.
+Each event carries both: the sample index `n`, the time the sample was due (`due_us`) and the time the callback fed it (`fed_us`). `latency_record_us` is the decision sample minus the release sample. `latency_clock_us` is the decision feed time minus the release due time. The poll reads the clock once on entry, so all samples caught up in one batch share that timestamp. The metric excludes the execution time between poll entry and classifier completion. A run fails when `latency_clock_us` is above 100 ms (`budget_us`). That is the budget `emgtest synthetic` already uses.
 
 **This is a detection delay inside a simulation.** It is not the time a hand needs to open. No motor, gearbox, sensor or skin is in the loop.
 
@@ -159,10 +159,21 @@ What the 19 runs show:
 - **Late samples.** QEMU delivered 910 to 944 timer calls during the 1.4 s record, where 1,400 are nominal. About one sample in three was fed one period or more late. The next call fed it, so the worst lateness was 2.82 ms.
 - **Clocks.** The guest clock ran at 0.994 to 1.000 of the host clock.
 - **Older commands.** `emgtest synthetic` gave the same transitions before and after (1,529 ms and 3,556 ms). The `emg` state dump was identical. `motor probe` passed.
-- **False-success check.** 137 damaged copies of the x86-64 log and 94 of the Pi 3 log were rejected. None was accepted.
+- **False-success check.** The original validator rejected 137 damaged copies of the x86-64 log and 94 of the Pi 3 log. The token-budget check brings the counts to 140 and 96. None was accepted.
 
 `deterministic on`, one x86-64 run, not in the saved logs: `emgprobe generate 4` gave `FAIL release_over_budget`, with the decision 1,676 ms after the release was due. `emgprobe pause 2000` passed with 62.53 ms, because the hold runs with interrupts on. After `deterministic off`, `emgprobe baseline` passed with 62.12 ms.
 
 Tools: QEMU 10.1.1, `x86_64-elf-gcc` 15.2.0, `aarch64-elf-gcc` 15.2.0, on one Apple-silicon laptop. Both targets are emulated. No run on hardware was made.
 
-Model file: `smollm-135m.gguf`, 105,454,208 bytes, SHA-256 `e9e0fdd4948a2bd732a039e91d10505629e952b05eebb4aa4c8b9ab677321070`. **This is not the file in `models/manifest.json`** (`4e5042ff…`), which was not on the test machine. The probe discards the tokens, so the model changes only when the tokens arrive. Repeat the runs with the manifest file before you compare them with other documents.
+Model file: `smollm-135m.gguf`, 105,454,208 bytes, SHA-256 `e9e0fdd4948a2bd732a039e91d10505629e952b05eebb4aa4c8b9ab677321070`. **This is not the file in `models/manifest.json`** (`4e5042ff…`), which was not on the test machine. The probe discards the tokens, so the model changes only when the tokens arrive. A separate check with the manifest file follows.
+
+### Verification with the default model
+
+A clean rebuild used the 105,453,984-byte GGUF whose SHA-256 matches `models/manifest.json` (`4e5042ffdf8aa6edb75f2b13177c124a01f411bc7289f9aa14be16b47acac5bb`). Each target ran one set in QEMU 10.1.1 with the default token counts. The table gives release-to-poll times in milliseconds.
+
+| Target | Baseline | Generating | Paused | REST before resume |
+| --- | ---: | ---: | ---: | --- |
+| Pi 3B emulation | 62.09 | 63.14 | 62.76 | Yes |
+| x86-64 emulation | 62.65 | 62.19 | 62.10 | Yes |
+
+Both runs passed the state checks, the 850 ms and 400 ms negative controls and the log mutation tests. The synthetic decision occurred at sample 862. These measurements do not include a physical actuator.

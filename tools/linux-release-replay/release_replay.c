@@ -28,6 +28,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <limits.h>
 #include <poll.h>
 #include <pthread.h>
 #include <sched.h>
@@ -128,9 +129,27 @@ static atomic_uint req_seq, ack_seq;
 static uint64_t ack_now;
 static int ack_release_decided;
 static atomic_int st_done;
+#if defined(__linux__)
+static cpu_set_t start_mask;
+#endif
 
 static void *poll_thread(void *arg)
 {
+#if defined(__linux__)
+    /* musl has no pthread_attr_setaffinity_np. Apply a checked mask before
+     * the first poll, restoring the original mask when only work is pinned. */
+    if (opt.poll_cpu >= 0 || opt.work_cpu >= 0) {
+        cpu_set_t set = start_mask;
+        if (opt.poll_cpu >= 0) {
+            CPU_ZERO(&set);
+            CPU_SET(opt.poll_cpu, &set);
+        }
+        if (sched_setaffinity(0, sizeof(set), &set) != 0) {
+            perror("HARNESS: poll affinity");
+            exit(2);
+        }
+    }
+#endif
     uint64_t next = now_ns();
     /* Every earlier request was acknowledged before this thread was created,
      * so a request made while it starts is still seen as new. */
@@ -197,10 +216,6 @@ struct run_ctx {
 
 static atomic_int spin_stop;
 static volatile sig_atomic_t child_pgid;    /* for the signal handler */
-
-#if defined(__linux__)
-static cpu_set_t start_mask;                /* affinity the harness was started with */
-#endif
 
 static void pin_self(int cpu)
 {
@@ -288,8 +303,9 @@ static int group_not_stopped(pid_t pgid)
     int n = 0;
 
     if (!dir) {
-        return 0;
+        return -1;    /* cannot certify that the group is stopped */
     }
+    int leader_seen = 0;
     while ((e = readdir(dir)) != NULL) {
         char path[96], state;
         int pgrp;
@@ -314,14 +330,17 @@ static int group_not_stopped(pid_t pgid)
                 continue;
             }
             snprintf(path, sizeof(path), "/proc/%.20s/task/%.20s/stat", e->d_name, t->d_name);
-            if (read_stat(path, &state, &pgrp) && !is_stopped_or_dead(state)) {
-                n++;
+            if (!read_stat(path, &state, &pgrp)) {
+                n++;  /* retry instead of certifying an unreadable thread */
+            } else {
+                if (atoi(t->d_name) == (int)pgid) leader_seen = 1;
+                if (!is_stopped_or_dead(state)) n++;
             }
         }
         closedir(tasks);
     }
     closedir(dir);
-    return n;
+    return leader_seen ? n : -1;
 #else
     (void)pgid;
     return 0;
@@ -449,10 +468,16 @@ static void on_token(struct run_ctx *ctx)
 
     /* Hold the generator for a fixed window. The window is set by the clock
      * alone; it does not look at the classifier. */
-    ctx->run.t_pause_begin = now;
     if (ctx->child > 0) {
         hold_command(ctx);
+        if (!ctx->held) {
+            ctx->armed = 0;
+            return;
+        }
+        /* The first chunk can precede the confirmed stop by many ticks. */
+        now = now_ns();
     }
+    ctx->run.t_pause_begin = now;
     request(EMG_REPLAY_PH_PAUSED, 1, now + lead, 0, 0);
     uint64_t end = now + (uint64_t)ctx->run.pause_ms * 1000000ULL;
     if (ctx->child > 0) {
@@ -563,6 +588,7 @@ static void workload_cmd(struct run_ctx *ctx)
             break;
         }
         on_token(ctx);      /* one stdout chunk counts as one token */
+        if (ctx->run.workload_failed) break;
     }
     close(fd[0]);
     /* The command gets until the same time limit to exit, then it is killed. */
@@ -635,20 +661,13 @@ static int do_run(int kind, const char *label, unsigned tokens, unsigned pause_m
     if (opt.rt_prio > 0) {
         struct sched_param sp = {.sched_priority = opt.rt_prio};
 
-        pthread_attr_setinheritsched(&attr, PTHREAD_EXPLICIT_SCHED);
-        pthread_attr_setschedpolicy(&attr, SCHED_FIFO);
-        pthread_attr_setschedparam(&attr, &sp);
-    }
-    {
-        /* Without --poll-cpu the poll thread keeps the affinity the harness
-         * was started with; it must not inherit the --work-cpu pin. */
-        cpu_set_t set = start_mask;
-
-        if (opt.poll_cpu >= 0) {
-            CPU_ZERO(&set);
-            CPU_SET(opt.poll_cpu, &set);
+        if (pthread_attr_setinheritsched(&attr, PTHREAD_EXPLICIT_SCHED) ||
+            pthread_attr_setschedpolicy(&attr, SCHED_FIFO) ||
+            pthread_attr_setschedparam(&attr, &sp)) {
+            pthread_attr_destroy(&attr);
+            fprintf(stderr, "HARNESS: cannot configure SCHED_FIFO\n");
+            return EMG_REPLAY_FAIL;
         }
-        pthread_attr_setaffinity_np(&attr, sizeof(set), &set);
     }
 #endif
     ctx.run.epoch = now_ns();
@@ -794,6 +813,15 @@ static void usage(void)
     exit(2);
 }
 
+static int numeric_option(const char *text)
+{
+    char *end;
+    errno = 0;
+    long value = strtol(text, &end, 10);
+    if (errno || text == end || *end != '\0' || value < 0 || value > INT_MAX) usage();
+    return (int)value;
+}
+
 int main(int argc, char **argv)
 {
     for (int i = 1; i < argc; i += 2) {
@@ -807,14 +835,14 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--workload")) opt.workload = v;
         else if (!strcmp(a, "--cmd")) opt.cmd = v;
         else if (!strcmp(a, "--trace")) opt.trace = v;
-        else if (!strcmp(a, "--tokens")) opt.tokens = (unsigned)strtoul(v, NULL, 10);
-        else if (!strcmp(a, "--pause-ms")) opt.pause_ms = (unsigned)strtoul(v, NULL, 10);
-        else if (!strcmp(a, "--token-ms")) opt.token_ms = (unsigned)strtoul(v, NULL, 10);
-        else if (!strcmp(a, "--spin-threads")) opt.spin_threads = (unsigned)strtoul(v, NULL, 10);
-        else if (!strcmp(a, "--gen-timeout-s")) opt.gen_timeout_s = (unsigned)strtoul(v, NULL, 10);
-        else if (!strcmp(a, "--rt-prio")) opt.rt_prio = atoi(v);
-        else if (!strcmp(a, "--poll-cpu")) opt.poll_cpu = atoi(v);
-        else if (!strcmp(a, "--work-cpu")) opt.work_cpu = atoi(v);
+        else if (!strcmp(a, "--tokens")) opt.tokens = (unsigned)numeric_option(v);
+        else if (!strcmp(a, "--pause-ms")) opt.pause_ms = (unsigned)numeric_option(v);
+        else if (!strcmp(a, "--token-ms")) opt.token_ms = (unsigned)numeric_option(v);
+        else if (!strcmp(a, "--spin-threads")) opt.spin_threads = (unsigned)numeric_option(v);
+        else if (!strcmp(a, "--gen-timeout-s")) opt.gen_timeout_s = (unsigned)numeric_option(v);
+        else if (!strcmp(a, "--rt-prio")) opt.rt_prio = numeric_option(v);
+        else if (!strcmp(a, "--poll-cpu")) opt.poll_cpu = numeric_option(v);
+        else if (!strcmp(a, "--work-cpu")) opt.work_cpu = numeric_option(v);
         else usage();
     }
     int all = !strcmp(opt.runs, "all");
@@ -825,20 +853,27 @@ int main(int argc, char **argv)
 
     if (!(do_base || do_gen || do_pause) || (!is_cmd && strcmp(opt.workload, "spin")) ||
         (is_cmd && !opt.cmd) || opt.tokens < 2 || opt.tokens > 4096 || opt.pause_ms < 100 ||
-        opt.pause_ms > 20000 || opt.token_ms < 1 || opt.spin_threads < 1 ||
+        opt.pause_ms > 20000 || opt.token_ms < 1 || !opt.gen_timeout_s || opt.spin_threads < 1 ||
         opt.spin_threads > MAX_SPIN) {
         usage();
     }
+    if (opt.work_cpu < -1 || opt.poll_cpu < -1 || opt.rt_prio < 0) usage();
     setvbuf(stdout, NULL, _IOLBF, 0);
     signal(SIGPIPE, SIG_IGN);
     signal(SIGCHLD, SIG_DFL);   /* an inherited "ignore" would reap the command for us */
     signal(SIGINT, on_signal);
     signal(SIGTERM, on_signal);
 #if defined(__linux__)
+    if (opt.poll_cpu >= CPU_SETSIZE || opt.work_cpu >= CPU_SETSIZE ||
+        opt.rt_prio > sched_get_priority_max(SCHED_FIFO)) usage();
     if (sched_getaffinity(0, sizeof(start_mask), &start_mask) != 0) {
         perror("HARNESS: sched_getaffinity");
         return 2;
     }
+    if ((opt.work_cpu >= 0 && !CPU_ISSET(opt.work_cpu, &start_mask)) ||
+        (opt.poll_cpu >= 0 && !CPU_ISSET(opt.poll_cpu, &start_mask))) usage();
+#else
+    if (opt.poll_cpu >= 0 || opt.work_cpu >= 0 || opt.rt_prio != 0) usage();
 #endif
     int mlock_rc = mlockall(MCL_CURRENT | MCL_FUTURE);
     print_host(mlock_rc);

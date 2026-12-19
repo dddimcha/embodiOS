@@ -11,7 +11,7 @@ K = ../../kernel
 # that must not shadow the system header of the same name.
 SRCS = release_replay.c $(K)/core/emg/replay.c $(K)/core/emg/dsp.c $(K)/core/emg/classify.c
 HDRS = shim/embodios/types.h $(K)/include/embodios/emg_replay.h \
-       $(K)/include/embodios/emg_core.h $(K)/include/embodios/emg.h
+       $(K)/include/embodios/emg_core.h $(K)/include/embodios/emg.h $(K)/include/embodios/actuator.h
 
 release_replay: $(SRCS) $(HDRS)
 	$(CC) $(CFLAGS) -std=gnu11 -DEMG_REPLAY_HOSTED -Ishim -idirafter $(K)/include $(SRCS) \

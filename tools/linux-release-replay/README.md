@@ -4,7 +4,7 @@ A small harness for the question in [docs/release-probe.md](../../docs/release-p
 
 It compiles the kernel's own `replay.c`, `dsp.c` and `classify.c` unchanged. It plays the same record, prints the same `EMGPROBE:` lines, and is checked by the same script. Simulation only: synthetic input, an event log in memory, no device.
 
-**Status.** Built and run in two places, both as a logic check only: on macOS (relative sleeps, no scheduling control), and on Linux inside a container on a virtual machine (Debian 12 user space, kernel 6.8, aarch64, default scheduler). Neither is a timing result. No Arch Linux machine and no PREEMPT_RT kernel was available. There is no native Linux result yet.
+**Status.** Tested in Alpine Linux with musl inside a VM using both the CPU burner and a stopped child process. The initial logic checks also covered two environments. These were on macOS (relative sleeps, no scheduling control), and on Linux inside a container on a virtual machine (Debian 12 user space, kernel 6.8, aarch64, default scheduler). These checks verify the harness logic. No Arch Linux machine and no PREEMPT_RT kernel was available. There is no native Linux result yet.
 
 ## Build and check
 
@@ -35,7 +35,7 @@ The exit code is 0 only when every run ends in `PASS`.
 
 The poll thread owns the replay state. The workload thread hands it phase changes through one request slot. So the pause ends at a poll wake-up, up to one period after the requested time.
 
-With `--workload cmd` the harness sends `SIGSTOP` to the process group of the command. The hold counts only when the first process of the command is reported as stopped and `/proc` shows no running thread in the group. Before it resumes, the harness checks both again. A command that ended before the hold, did not stop within 1 s, was continued by something else, ran past `--gen-timeout-s`, was killed or returned a non-zero status fails the run with `reason=workload_failed`, and the harness ends it at once.
+With `--workload cmd` the harness sends `SIGSTOP` to the process group of the command. Timing starts after confirmation of the stop. The hold counts only when the first process of the command is reported as stopped and `/proc` shows no running thread in the group. Before it resumes, the harness checks both again. A command that ended before the hold, did not stop within 1 s, was continued by something else, ran past `--gen-timeout-s`, was killed or returned a non-zero status fails the run with `reason=workload_failed`, and the harness ends it at once.
 
 - The first process of the command must live until the end, and the model must run in that process. Start the generator with `exec`, for example `--cmd 'exec ./llama-cli ...'`.
 - A process outside the group is not held. `setsid` leaves the group, and so does GNU `timeout` without `--foreground`. The harness fails the run when anything is written to its pipe during the hold. It cannot see a process outside the group that computes without writing: a generator behind a stopped relay (`gen | tee file` under `timeout`), or a client of a model server such as ollama or a container. Do not use such commands for the pause run.

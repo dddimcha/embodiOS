@@ -518,6 +518,11 @@ def check_run(block, host_us=None, clock_tolerance=0.15, hosted=False):
        (hosted and not workload_failed and gen_rc < 0):
         raise ProbeError(f"run {label}: gen_rc={gen_rc} contradicts "
                          f"workload_failed={workload_failed}")
+    asked = num(model, "tokens_asked")
+    if (kind == "baseline" and (asked or tokens or gen_rc)) or \
+       (kind != "baseline" and asked < 2) or \
+       (not hosted and not workload_failed and (tokens > asked or gen_rc != tokens)):
+        raise ProbeError(f"run {label}: inconsistent token counts or return code")
     rar = model.get("rest_at_resume")
     lead_us = LEAD_MS * 1000
     pause_over_us = None
@@ -543,9 +548,9 @@ def check_run(block, host_us=None, clock_tolerance=0.15, hosted=False):
             raise ProbeError(f"run {label}: generation phases missing")
         if ("first_token" in phases) != (tokens >= 1) or ("arm" in phases) != (tokens >= 1):
             raise ProbeError(f"run {label}: tokens={tokens} contradicts the phases")
-        if tokens >= 1 and not _close(arm_us - phases["first_token"], lead_us):
-            raise ProbeError(f"run {label}: the record was not armed {LEAD_MS} ms after the "
-                             f"first token")
+        anchor = "pause_begin" if kind == "pause" else "first_token"
+        if tokens >= 1 and (anchor not in phases or not _close(arm_us - phases[anchor], lead_us)):
+            raise ProbeError(f"run {label}: the record was not armed {LEAD_MS} ms after {anchor}")
     if kind == "generate":
         if rar != "na" or "pause_begin" in phases or "pause_end" in phases:
             raise ProbeError(f"run {label}: pause data in a generate run")
@@ -560,8 +565,11 @@ def check_run(block, host_us=None, clock_tolerance=0.15, hosted=False):
     if kind == "pause":
         begin_us, end_us = phases.get("pause_begin"), phases.get("pause_end")
         if tokens >= 1:
-            if begin_us is None or end_us is None or begin_us != phases.get("first_token"):
+            if begin_us is None or end_us is None:
                 raise ProbeError(f"run {label}: pause phases missing")
+            delay = begin_us - phases["first_token"]
+            if delay < 0 or delay > (1000000 if hosted else 0):
+                raise ProbeError(f"run {label}: invalid pause start relative to first token")
             want = num(model, "pause_ms") * 1000
             # Never shorter than asked. It can be longer: the hold ends when the
             # CPU next runs, and a stalled emulator or a late wake-up adds to it.
@@ -907,6 +915,8 @@ def mutations():
          _chain(lambda l: _edit(l, dec, drop),
                 lambda l: _edit(l, r"end run=pause", lambda s: _set("events", 3)(
                     _set("missed_release", 0)(s))))),
+        ("baseline with a token request",
+         lambda l: _edit(l, r"model run=baseline ", _set("tokens_asked", 7))),
         ("line damaged in transit",
          lambda l: _edit(l, r"latency run=baseline", lambda s: s[:len(s) // 2])),
         ("false activation at rest, counters left at 0",
@@ -1225,6 +1235,11 @@ def evaluate(transcript, plan, clock_tolerance=0.15, hosted=False):
             lines, host = split_host(kept)
             expect = expectation(command)
             runs = check_session(lines, expect, host, clock_tolerance, hosted)
+            if command.split()[1] == "all":
+                if runs[1]["tokens_asked"] != int(command.split()[2]):
+                    raise ProbeError("generate token budget contradicts the command")
+            if not hosted and any(r["kind"] == "pause" and r["tokens_asked"] != 3 for r in runs):
+                raise ProbeError("unexpected kernel pause token budget")
             for label, *_ in expect:        # host time only moves forward through a log
                 for name in ("open", "close"):
                     stamp = host.get(label, {}).get(name)
@@ -1325,6 +1340,8 @@ def check_harness_header(header, results):
         raise ProbeError(f"not a harness log: the HARNESS header lacks {missing}")
     if any(r["tick"] != fields["poll"] for r in results):
         raise ProbeError("the HARNESS header and the runs name different poll sources")
+    if fields["workload"] not in ("cmd", "spin"):
+        raise ProbeError("unknown hosted workload")
     for r in results:       # a command must return 0; the burner returns its token count
         want = 0 if fields["workload"] == "cmd" or r["kind"] == "baseline" else r["tokens"]
         if not r["workload_failed"] and r["gen_rc"] != want:
@@ -1369,6 +1386,12 @@ def main():
                              "nothing is run")
     parser.add_argument("--json", metavar="FILE", help="write the results as JSON")
     args = parser.parse_args()
+    if args.timeout <= 0 or args.repeat <= 0 or not 0 <= args.clock_tolerance < 1:
+        parser.error("timeout and repeat must be positive, clock tolerance must be in [0,1)")
+    if args.tokens and not 2 <= args.tokens <= (4096 if args.hosted else 64):
+        parser.error("requested token count is outside the target's supported range")
+    if args.pause_ms > 20000:
+        parser.error("the largest supported pause is 20000 ms")
     if args.pause_ms < MIN_PAUSE_MS:
         parser.error(f"--pause-ms: the main run is checked with a pause of {MIN_PAUSE_MS} ms or "
                      f"more (release due at {LEAD_MS + RELEASE_N} ms, {BUDGET_US // 1000} ms "
