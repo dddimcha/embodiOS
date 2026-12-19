@@ -20,6 +20,7 @@
  */
 
 #include <embodios/emg.h>
+#include <embodios/emg_core.h>
 #include <embodios/actuator.h>
 #include <embodios/types.h>
 
@@ -39,30 +40,20 @@ void emg_classify_reset(void)
     }
 }
 
-emg_class_t emg_classify(int ch, float env, float *level)
+/* Pure step (embodios/emg_core.h): the decision alone. It reads no global
+ * and cannot reach the actuator; the caller decides what a fault means. */
+emg_class_t emg_classify_step(emg_class_t prev, float env, float base,
+                              float mvc, float *level, int *fault)
 {
-    struct emg_state *st = emg_state_mut();
-    float lv = 0.0f;
-
-    if (ch < 0 || ch >= EMG_MAX_CHANNELS) {
-        if (level) *level = 0.0f;
-        return EMG_REST;
-    }
-
     /* Absurd-input guard: non-finite (env != env catches NaN) or absurdly
      * large envelope -> fail safe. */
     if (env != env || env < 0.0f || env > EMG_ENV_ABSURD) {
-        if (!st->estop) {
-            st->estop = 1;
-            actuator_estop();
-        }
-        ch_cls[ch] = EMG_REST;
+        if (fault) *fault = 1;
         if (level) *level = 0.0f;
         return EMG_REST;
     }
 
-    float base  = st->baseline[ch];
-    float range = st->mvc[ch] - base;
+    float range = mvc - base;
     if (range < 1.0f) {
         range = 1.0f;   /* degenerate calibration: avoid div-by-tiny */
     }
@@ -70,19 +61,43 @@ emg_class_t emg_classify(int ch, float env, float *level)
     float on_th  = base + EMG_ON_FRAC * range;
     float off_th = base + EMG_OFF_FRAC * range;
 
-    if (ch_cls[ch] == EMG_REST) {
+    emg_class_t cls = prev;
+    if (cls == EMG_REST) {
         if (env > on_th) {
-            ch_cls[ch] = EMG_CONTRACT;
+            cls = EMG_CONTRACT;
         }
     } else {
         if (env < off_th) {
-            ch_cls[ch] = EMG_REST;
+            cls = EMG_REST;
         }
     }
 
-    lv = (env - base) / range;
+    float lv = (env - base) / range;
     if (lv < 0.0f) lv = 0.0f;
     if (lv > 1.0f) lv = 1.0f;
+
+    if (level) *level = lv;
+    return cls;
+}
+
+emg_class_t emg_classify(int ch, float env, float *level)
+{
+    struct emg_state *st = emg_state_mut();
+    float lv = 0.0f;
+    int fault = 0;
+
+    if (ch < 0 || ch >= EMG_MAX_CHANNELS) {
+        if (level) *level = 0.0f;
+        return EMG_REST;
+    }
+
+    ch_cls[ch] = emg_classify_step(ch_cls[ch], env, st->baseline[ch],
+                                   st->mvc[ch], &lv, &fault);
+    /* The rt loop's fail-safe stays here, outside the pure step. */
+    if (fault && !st->estop) {
+        st->estop = 1;
+        actuator_estop();
+    }
 
     if (level) *level = lv;
     return ch_cls[ch];

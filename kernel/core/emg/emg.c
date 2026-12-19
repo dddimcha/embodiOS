@@ -248,13 +248,24 @@ static struct {
     } trace[ACT_TRACE_RING];
 } act_stub;
 
-__attribute__((weak)) int actuator_init(void)
+/* On ELF targets the stubs are static functions and the contract names
+ * are weak aliases to them. A driver's strong definition still wins at
+ * link time, and emg_actuator_is_stub() can then tell, by address alone
+ * and without calling any driver code, whether the linked actuator is
+ * this in-memory stub. */
+#if defined(__ELF__)
+#define EMG_ACT_STUB(name) static int stub_##name
+#else
+#define EMG_ACT_STUB(name) __attribute__((weak)) int name
+#endif
+
+EMG_ACT_STUB(actuator_init)(void)
 {
     act_stub.estopped = 0;
     return 0;
 }
 
-__attribute__((weak)) int actuator_set(float level)
+EMG_ACT_STUB(actuator_set)(float level)
 {
     if (act_stub.estopped) {
         level = 0.0f;
@@ -272,13 +283,38 @@ __attribute__((weak)) int actuator_set(float level)
     return 0;
 }
 
-__attribute__((weak)) int actuator_estop(void)
+EMG_ACT_STUB(actuator_estop)(void)
 {
     act_stub.estops++;
     act_stub.estopped = 1;
     act_stub.last_level = 0.0f;
     return 0;
 }
+
+#if defined(__ELF__)
+int actuator_init(void)       __attribute__((weak, alias("stub_actuator_init")));
+int actuator_set(float level) __attribute__((weak, alias("stub_actuator_set")));
+int actuator_estop(void)      __attribute__((weak, alias("stub_actuator_estop")));
+
+/* 1 when all three actuator entry points resolve to the stubs above. */
+int emg_actuator_is_stub(void)
+{
+    return actuator_init == stub_actuator_init &&
+           actuator_set == stub_actuator_set &&
+           actuator_estop == stub_actuator_estop;
+}
+#else
+/* No aliases on this object format (host test builds only): fall back to
+ * the board macro that gates the real drivers. */
+int emg_actuator_is_stub(void)
+{
+#if defined(BOARD_HAS_EMG_HW) && BOARD_HAS_EMG_HW
+    return 0;
+#else
+    return 1;
+#endif
+}
+#endif
 
 __attribute__((weak)) const char *actuator_name(void)
 {
